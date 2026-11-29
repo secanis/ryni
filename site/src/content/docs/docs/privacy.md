@@ -3,12 +3,15 @@ title: Privacy & GDPR
 description: Rýni's tracking tiers, what each stores on a visitor's device, and the disclosure material for site owners.
 ---
 
-Rýni's headline is **no cookies, no fingerprinting, honors Do Not Track**. What
-that means in practice depends on the **tracking tier** a site owner chooses:
-the tiers differ in how much — if anything — Rýni stores on a visitor's device.
+Rýni's headline is **no cookies, no fingerprinting, honors Do Not Track**. This
+page covers **pageview sites**. What they collect depends on the **tracking
+tier** the owner chooses: the tiers differ in how much — if anything — Rýni
+stores on a visitor's device.
 
-Each site also has a **disclosure mode** so the owner can publish a matching
-privacy notice and/or an informational banner.
+Each pageview site also has a **disclosure mode** so the owner can publish a
+matching privacy notice and/or an informational banner. Instance telemetry
+sites collect nothing on a visitor's device at all — see
+[Instance telemetry](#instance-telemetry) below.
 
 :::caution[Not legal advice]
 The tiers and the generated disclosure copy are templates. Rýni does not assert
@@ -21,7 +24,8 @@ with your DPA or legal counsel.
 
 ## Tracking tiers
 
-Every site has a `tracking_mode`: `standard` (default), `session`, or `minimal`.
+Every pageview site has a `tracking_mode`: `standard` (default), `session`, or
+`minimal`.
 Lower tiers are strictly less invasive: each removes a class of measurement
 instead of degrading silently.
 
