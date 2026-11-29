@@ -45,17 +45,11 @@ function durationBucket(seconds) {
 }
 
 function statsHandler(e) {
-    if (!e.auth) return fail(e, 401, 'unauthorized');
-    if (!e.hasSuperuserAuth() && !e.auth.id) return fail(e, 401, 'unrecognized token type');
-
     var siteId = String(e.request.pathValue('siteId') || '').trim();
     if (!siteId) return fail(e, 400, 'siteId is required');
 
-    var role = 'manager';
-    if (!e.hasSuperuserAuth()) {
-        role = access.siteRole($app, String(e.auth.id || ''), siteId);
-        if (!role) return fail(e, 403, 'not a member of this site');
-    }
+    var auth = access.authorizeSite($app, e, siteId);
+    if (auth.error) return fail(e, auth.error.status, auth.error.message);
 
     var site = null;
     try {

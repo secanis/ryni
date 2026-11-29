@@ -1,6 +1,6 @@
 import { createSignal } from 'solid-js';
 import { pb } from '~/services/pocketbase';
-import type { DisclosureMode, Site, SiteMembers, TrackingMode } from '~/types';
+import type { DisclosureMode, InstanceField, Site, SiteKind, SiteMembers, TrackingMode } from '~/types';
 
 const [sites, setSites] = createSignal<Site[]>([]);
 const [loading, setLoading] = createSignal(false);
@@ -22,11 +22,14 @@ async function create(data: {
   allowed_origins: string[];
   tracking_mode?: TrackingMode;
   disclosure_mode?: DisclosureMode;
+  kind?: SiteKind;
+  fields?: InstanceField[];
 }): Promise<Site> {
   const rec = await pb.collection('sites').create({
     ...data,
     tracking_mode: data.tracking_mode ?? 'standard',
     disclosure_mode: data.disclosure_mode ?? 'none',
+    kind: data.kind ?? 'pageview',
     created_by: pb.authStore.model?.id,
   });
   await load();
@@ -45,6 +48,7 @@ async function update(
     tracking_mode?: TrackingMode;
     disclosure_mode?: DisclosureMode;
     labels?: string[];
+    fields?: InstanceField[];
   },
 ): Promise<Site> {
   const payload: {
@@ -53,6 +57,7 @@ async function update(
     tracking_mode?: TrackingMode;
     disclosure_mode?: DisclosureMode;
     labels?: string[];
+    fields?: InstanceField[];
   } = {
     name: data.name,
     allowed_origins: data.allowed_origins,
@@ -67,6 +72,9 @@ async function update(
   // treated as "leave unchanged".
   if (data.labels !== undefined) {
     payload.labels = data.labels;
+  }
+  if (data.fields !== undefined) {
+    payload.fields = data.fields;
   }
   const rec = await pb.collection('sites').update(id, payload);
   await load();

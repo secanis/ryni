@@ -38,4 +38,18 @@ function siteRole(app, userId, siteId) {
     return null;
 }
 
-module.exports = { siteRole: siteRole, inRelation: inRelation };
+// Request-level site authorisation shared by custom routes.
+// Returns { role } on success, { error: { status, message } } otherwise.
+// The messages are the exact ones the routes already returned to clients.
+function authorizeSite(app, e, siteId) {
+    if (!e.auth) return { error: { status: 401, message: 'unauthorized' } };
+    if (!e.hasSuperuserAuth() && !String(e.auth.id || '')) {
+        return { error: { status: 401, message: 'unrecognized token type' } };
+    }
+    if (e.hasSuperuserAuth()) return { role: 'superuser' };
+    var role = siteRole(app, String(e.auth.id || ''), siteId);
+    if (!role) return { error: { status: 403, message: 'not a member of this site' } };
+    return { role: role };
+}
+
+module.exports = { siteRole: siteRole, inRelation: inRelation, authorizeSite: authorizeSite };

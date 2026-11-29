@@ -126,7 +126,7 @@ export default function About() {
         <Info size={24} class="text-text" />
         <div>
           <h1 class="text-2xl font-semibold">About RÝNI</h1>
-          <p class="text-sm text-muted">Privacy-preserving web analytics</p>
+          <p class="text-sm text-muted">Privacy-preserving analytics for websites and applications</p>
         </div>
       </div>
 

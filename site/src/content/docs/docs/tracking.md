@@ -5,6 +5,12 @@ description: Add Rýni to a website with the direct or proxy variant.
 
 Create a site in the dashboard (**Sites → Add site**). You'll get two snippets.
 
+:::note[Tracking an application instead?]
+Instance telemetry measures running applications, not visitors. It needs no
+script — the app posts a small JSON ping. See
+[Instance telemetry](/docs/instance-telemetry/).
+:::
+
 ## Variant A — direct
 
 The script is served from Rýni and posts cross-origin:
