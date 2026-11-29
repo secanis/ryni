@@ -69,20 +69,29 @@ export default function TimeSeries(props: {
   points: SeriesPoint[];
   compact?: boolean;
   showUniques?: boolean;
+  /** Noun for the plotted value, used in the aria label and tooltip. */
+  seriesLabel?: string;
 }) {
+  const label = () => props.seriesLabel || 'views';
   return (
     <Show
       when={props.compact}
-      fallback={<FullSeries points={props.points} showUniques={props.showUniques !== false} />}
+      fallback={
+        <FullSeries
+          points={props.points}
+          showUniques={props.showUniques !== false}
+          label={label()}
+        />
+      }
     >
-      <MiniSeries points={props.points} />
+      <MiniSeries points={props.points} label={label()} />
     </Show>
   );
 }
 
 // Tiny sparkline for site cards: line + area, no axes or tooltip.
 // `preserveAspectRatio="none"` is safe here (no text).
-function MiniSeries(props: { points: SeriesPoint[] }) {
+function MiniSeries(props: { points: SeriesPoint[]; label: string }) {
   const W = 600;
   const uid = createUniqueId();
   const n = () => props.points.length;
@@ -100,7 +109,7 @@ function MiniSeries(props: { points: SeriesPoint[] }) {
       preserveAspectRatio="none"
       class="w-full h-16"
       role="img"
-      aria-label="views over time"
+      aria-label={`${props.label} over time`}
     >
       <defs>
         <linearGradient id={`aurora-line-${uid}`} x1="0" y1="0" x2="1" y2="0">
@@ -134,7 +143,7 @@ function MiniSeries(props: { points: SeriesPoint[] }) {
 // Full chart with axes and hover tooltip. The viewBox width tracks the measured
 // container width so the SVG maps 1:1 to pixels (no letterboxing, no text
 // distortion) while still spanning the full card width.
-function FullSeries(props: { points: SeriesPoint[]; showUniques: boolean }) {
+function FullSeries(props: { points: SeriesPoint[]; showUniques: boolean; label: string }) {
   const [hover, setHover] = createSignal<number | null>(null);
   const [width, setWidth] = createSignal(600);
   let host: HTMLDivElement | undefined;
@@ -182,7 +191,7 @@ function FullSeries(props: { points: SeriesPoint[]; showUniques: boolean }) {
         class="w-full"
         style={{ height: `${H}px`, display: 'block' }}
         role="img"
-        aria-label="views over time"
+        aria-label={`${props.label} over time`}
         onMouseLeave={() => setHover(null)}
       >
         <defs>
@@ -270,8 +279,8 @@ function FullSeries(props: { points: SeriesPoint[]; showUniques: boolean }) {
               fill="transparent"
               aria-label={
                 props.showUniques
-                  ? `${p.date}: ${p.views} views, ${p.uniqueVisitors} visitors`
-                  : `${p.date}: ${p.views} views`
+                  ? `${p.date}: ${p.views} ${props.label}, ${p.uniqueVisitors} visitors`
+                  : `${p.date}: ${p.views} ${props.label}`
               }
               onMouseEnter={() => setHover(i())}
             />
@@ -284,8 +293,8 @@ function FullSeries(props: { points: SeriesPoint[]; showUniques: boolean }) {
             const dateStr = () => formatDate(h().point.date);
             const metricsStr = () =>
               props.showUniques
-                ? `${h().point.views} views · ${h().point.uniqueVisitors} visitors`
-                : `${h().point.views} views`;
+                ? `${h().point.views} ${props.label} · ${h().point.uniqueVisitors} visitors`
+                : `${h().point.views} ${props.label}`;
             const tw = () => Math.max(dateStr().length, metricsStr().length) * 6.2 + 16;
             const th = 36;
             const gap = 8;

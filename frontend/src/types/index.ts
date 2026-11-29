@@ -33,7 +33,7 @@ export interface Site {
 }
 
 export interface Breakdown {
-  value: string;
+  value: string | number;
   count: number;
 }
 

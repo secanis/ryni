@@ -2,14 +2,16 @@ import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { useParams } from '@solidjs/router';
 import { Pencil, Share2 } from 'lucide-solid';
 import { statsStore } from '~/stores/stats';
+import { instanceStatsStore } from '~/stores/instanceStats';
 import { sitesStore } from '~/stores/sites';
-import type { Site, SiteMembers } from '~/types';
+import type { InstancePoint, SeriesPoint, Site, SiteMembers } from '~/types';
 import { trackingModeOf } from '~/utils/privacy';
 import { siteLabels } from '~/utils/labels';
 import StatCard from '~/components/dashboard/StatCard';
 import DateRange, { type DateRangeValue } from '~/components/dashboard/DateRange';
 import TimeSeries from '~/components/charts/TimeSeries';
 import Breakdown from '~/components/charts/Breakdown';
+import InstanceTable from '~/components/instances/InstanceTable';
 import ShareDialog from '~/components/sites/ShareDialog';
 import SiteSettingsDialog from '~/components/sites/SiteSettingsDialog';
 import TrackingCodeDialog from '~/components/sites/TrackingCodeDialog';
@@ -37,7 +39,10 @@ export default function Dashboard() {
 
   createEffect(() => {
     const id = siteId();
-    if (id) void statsStore.load(id, range());
+    const kind = site()?.kind;
+    if (!id) return;
+    if (kind === 'instance') void instanceStatsStore.load(id, range());
+    else if (kind) void statsStore.load(id, range());
   });
 
   createEffect(() => {
@@ -58,7 +63,16 @@ export default function Dashboard() {
   }
 
   const s = () => statsStore.stats();
+  const isInstance = () => site()?.kind === 'instance';
+  const inst = () => instanceStatsStore.stats();
   const mode = () => trackingModeOf(site()?.tracking_mode);
+
+  const instancePoints = (): SeriesPoint[] =>
+    (inst()?.series ?? []).map((p: InstancePoint) => ({
+      date: p.date,
+      views: p.activeInstances,
+      uniqueVisitors: 0,
+    }));
 
   const cards = createMemo(() => {
     const stats = s();
@@ -149,11 +163,23 @@ export default function Dashboard() {
             <Pencil size={15} />
             Edit
           </button>
-          <SiteActionsMenu
-            onCode={() => setCodeOpen(true)}
-            onCampaigns={() => setCampaignOpen(true)}
-            onDisclosure={() => setDisclosureOpen(true)}
-          />
+          <Show
+            when={!isInstance()}
+            fallback={
+              <button
+                onClick={() => setCodeOpen(true)}
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-radius-sm text-sm border border-border"
+              >
+                Ping setup
+              </button>
+            }
+          >
+            <SiteActionsMenu
+              onCode={() => setCodeOpen(true)}
+              onCampaigns={() => setCampaignOpen(true)}
+              onDisclosure={() => setDisclosureOpen(true)}
+            />
+          </Show>
           <DateRange selected={selected()} onChange={onRange} />
         </div>
       </div>
@@ -182,6 +208,7 @@ export default function Dashboard() {
         <DisclosureDialog site={site()!} onClose={() => setDisclosureOpen(false)} />
       </Show>
 
+      <Show when={!isInstance()}>
       <Show when={!statsStore.loading() && s()} fallback={<p class="text-muted">Loading…</p>}>
         <div>
           <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
@@ -220,6 +247,46 @@ export default function Dashboard() {
             <Breakdown title="Duration" items={s()!.durations} />
           </Show>
         </div>
+      </Show>
+      </Show>
+
+      <Show when={isInstance()}>
+        <Show
+          when={!instanceStatsStore.loading() && inst()}
+          fallback={<p class="text-muted">Loading…</p>}
+        >
+          <div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <StatCard label={`Running (${inst()!.windowHours} h)`} value={String(inst()!.activeInstances)} />
+              <StatCard label="Total instances" value={String(inst()!.totalInstances)} />
+              <StatCard label="Versions" value={String(inst()!.versions.length)} />
+              <StatCard label="Deployments" value={String(inst()!.deployments.length)} />
+            </div>
+            <p class="text-xs text-muted mt-2">
+              A running instance is one that pinged within the active window. Counts are reported by the
+              applications themselves.
+            </p>
+          </div>
+
+          <div class="p-4 bg-surface rounded-radius-card border border-border">
+            <h3 class="font-medium mb-3">Running instances over time</h3>
+            <TimeSeries
+              points={instancePoints()}
+              showUniques={false}
+              seriesLabel="instances"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <Breakdown title="Versions" items={inst()!.versions} />
+            <Breakdown title="Deployments" items={inst()!.deployments} />
+            <For each={inst()!.fields}>
+              {(field) => <Breakdown title={field.label} items={field.items} />}
+            </For>
+          </div>
+
+          <InstanceTable rows={inst()!.instances} />
+        </Show>
       </Show>
     </div>
   );
