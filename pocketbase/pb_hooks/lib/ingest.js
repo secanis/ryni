@@ -144,6 +144,14 @@ function handler(e) {
         return;
     }
 
+    // Instance-telemetry sites have their own route and payload; a pageview
+    // beacon addressed to one must not create a record. Unset = pageview.
+    if ((str(site.get('kind'), 20) || 'pageview') === 'instance') {
+        e.response.header().set('Cache-Control', 'no-store');
+        e.string(404, '{}');
+        return;
+    }
+
     // Minimal tier: skip identity-correlated bookkeeping (heartbeat, duration,
     // new-visitor). The view record itself is still stored — only the
     // cross-visit correlation signals are dropped. Empty/missing = standard.
