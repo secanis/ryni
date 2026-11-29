@@ -21,7 +21,10 @@ One client script, two ways to deploy it:
 - Per-site dashboards: views, unique visitors, average duration, bounce rate,
   live visitors, time-series, and referrer / browser / OS / device / screen /
   page breakdowns.
-- Multiple websites, each with its own tracking id.
+- **Instance telemetry**: self-hosted applications report `version`,
+  `activeUsers` and declared fields with one hourly ping; the dashboard shows
+  running installations, version mix and per-instance state.
+- Multiple websites and applications, each with its own tracking id.
 - Per-site roles: **viewer** (read) and **manager** (read, configure, share,
   delete). Any user can create a site and becomes its manager.
 - One **global admin** (PocketBase superuser): user management, OIDC/SSO,
@@ -32,6 +35,8 @@ One client script, two ways to deploy it:
 
 - [Quick start](/docs/quickstart/) — run it with Docker Compose.
 - [Tracking a website](/docs/tracking/) — the two snippets and how to wire them up.
+- [Instance telemetry](/docs/instance-telemetry/) — let an application report
+  that it is running.
 - [Configuration](/docs/configuration/) — environment variables.
 - [Privacy & GDPR](/docs/privacy/) — tracking tiers, device storage, and
   disclosure copy.

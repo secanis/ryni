@@ -49,12 +49,30 @@ Create a site in the dashboard (Sites → Add site). You'll get two snippets.
 
 Add `data-ryni-detailed` to re-fire on single-page-app route changes.
 
+## Tracking an application (instance telemetry)
+
+A second kind of target measures running installations instead of visitors. The
+application posts one small JSON ping per hour — no script, no cookie, no
+visitor id:
+
+```bash
+curl -X POST https://ryni.example/i/<endpoint_slug> \
+  -H 'Content-Type: application/json' \
+  -d '{"instance_id":"<random-uuid>","version":"1.4.2","activeUsers":12}'
+```
+
+Pings are bucketed per instance-hour (retries are idempotent). The dashboard
+shows running instances, version and deployment mix, and any extra fields the
+site declares. See <https://ryni.secanis.ch/docs/instance-telemetry/>.
+
 ## Features
 
 - Per-site dashboard: views, unique visitors, average duration, bounce rate,
   live visitors, time-series, and referrer / browser / OS / device / screen /
   page breakdowns.
-- Multiple websites, each with a tracking id.
+- Multiple websites and applications, each with its own tracking id.
+- **Instance telemetry**: running-instance count, version mix and per-instance
+  state for self-hosted applications (one hourly ping, no cookies).
 - Per-site permissions: **viewer** (read) and **manager** (read, configure,
   share, delete); any user can create a site and becomes its manager.
 - One **global admin** (PocketBase superuser): user management, OIDC/SSO,

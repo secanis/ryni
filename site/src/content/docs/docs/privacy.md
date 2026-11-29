@@ -143,6 +143,27 @@ way.
 Metrics a tier cannot produce are hidden in the dashboard rather than shown as
 zero.
 
+## Instance telemetry
+
+Tiers, device storage and disclosure apply to **pageview sites**. Instance
+telemetry sites work differently and are outside all three:
+
+- No script runs in a browser, so nothing is stored on anyone's device and no
+  cookie, `localStorage` or `sessionStorage` entry exists.
+- No visitor id is generated. The `instance_id` the application sends is a
+  random value identifying one installation, not a person, and it is not
+  joined to any pageview data.
+- The ping carries only `version`, `activeUsers`, `deployment` and the extra
+  fields the site declared — no IP is stored, no user agent, no page, no
+  referrer.
+- `activeUsers` is a number the application reports about itself. Rýni does not
+  identify or count those users, so it is not personal data about them.
+
+Because there is no device storage, ePrivacy Art 5(3) consent does not arise and
+no disclosure banner or notice is needed for telemetry pings. If an application
+reports personal data inside a declared custom field, that is the operator's
+responsibility — Rýni stores what it is sent.
+
 ## Disclosure options
 
 Each site has a `disclosure_mode`: `none` (default), `text`, or `banner`.
