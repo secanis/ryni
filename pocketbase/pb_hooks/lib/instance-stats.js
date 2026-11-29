@@ -110,6 +110,7 @@ function statsHandler(e) {
 
     // Latest ping per instance inside the requested range.
     var latest = {};
+    var firstSeen = {}; // instance id -> earliest bucket `created`
     var inRange = 0;
     var days = {}; // dayKey -> { ids:{}, instanceHours }
 
@@ -122,6 +123,9 @@ function statsHandler(e) {
 
         var id = str(r, 'instance_id');
         if (!id) continue;
+
+        var createdMs = toMs(getR(r, 'created')) || seen;
+        if (!(firstSeen[id] && firstSeen[id] <= createdMs)) firstSeen[id] = createdMs;
 
         var day = dayKey(seen);
         if (!days[day]) days[day] = { ids: {}, instanceHours: 0 };
@@ -139,7 +143,6 @@ function statsHandler(e) {
             deployment: str(r, 'deployment'),
             extras: extrasOf(r),
             last_seen: seen,
-            first_seen: toMs(getR(r, 'created')) || seen,
         };
     }
 
@@ -159,7 +162,7 @@ function statsHandler(e) {
             deployment: inst.deployment,
             extras: inst.extras,
             last_seen: new Date(inst.last_seen).toISOString(),
-            first_seen: new Date(inst.first_seen).toISOString(),
+            first_seen: new Date(firstSeen[inst.instance_id] || inst.last_seen).toISOString(),
         });
         if (inst.last_seen >= cutoff) activeInstances++;
         if (inst.version) tally(versions, inst.version);

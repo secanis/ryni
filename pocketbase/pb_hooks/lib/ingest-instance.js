@@ -81,9 +81,9 @@ function extrasFrom(body, declared) {
 function activeUsers(v) {
     var n = Number(v);
     if (!isFinite(n)) return null;
-    n = Math.floor(n);
-    if (n < 0) return null;
-    return Math.min(n, MAX_ACTIVE_USERS);
+    // Clamp (not drop): a negative value must become 0, otherwise an update
+    // would silently keep the previous count.
+    return Math.max(0, Math.min(Math.floor(n), MAX_ACTIVE_USERS));
 }
 
 function applyPayload(rec, payload) {

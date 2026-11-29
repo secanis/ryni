@@ -251,6 +251,63 @@ describe('collections', () => {
       expect(pings.listRule).toBeFalsy();
     });
 
+    it('rejects declared fields that shadow built-ins or break the shape', async () => {
+      const user = await createUserClient('fields-bad');
+
+      const base = {
+        name: 'Fields Site',
+        allowed_origins: [],
+        created_by: user.userId,
+        kind: 'instance',
+      };
+
+      await expectRejected(
+        user.pb.collection('sites').create({
+          ...base,
+          tracking_id: rand(),
+          endpoint_slug: rand(),
+          fields: [{ key: 'version', type: 'string', label: 'Version' }],
+        }),
+        400,
+      );
+
+      await expectRejected(
+        user.pb.collection('sites').create({
+          ...base,
+          tracking_id: rand(),
+          endpoint_slug: rand(),
+          fields: Array.from({ length: 21 }, (_, i) => ({ key: `f${i}`, type: 'string', label: `F${i}` })),
+        }),
+        400,
+      );
+
+      await expectRejected(
+        user.pb.collection('sites').create({
+          ...base,
+          tracking_id: rand(),
+          endpoint_slug: rand(),
+          fields: [{ key: 'Bad Key', type: 'string', label: 'X' }],
+        }),
+        400,
+      );
+
+      const trackingId = rand();
+      const ok = await user.pb.collection('sites').create({
+        ...base,
+        tracking_id: trackingId,
+        endpoint_slug: trackingId,
+        fields: [{ key: 'build', type: 'string', label: 'Build' }],
+      });
+      expect(ok.id).toBeTruthy();
+
+      await expectRejected(
+        user.pb.collection('sites').update(ok.id, {
+          fields: [{ key: 'activeUsers', type: 'number', label: 'Users' }],
+        }),
+        400,
+      );
+    });
+
     it('rejects duplicate rows for the same site, instance and hour', async () => {
       const admin = await createAdminClient();
       const trackingId = rand();

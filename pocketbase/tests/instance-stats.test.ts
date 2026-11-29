@@ -76,6 +76,28 @@ describe('instance stats route', () => {
     expect(res.instances[0]).toMatchObject({ version: expect.any(String), active_users: expect.any(Number) });
   });
 
+  it('reports first_seen as the earliest bucket for the instance', async () => {
+    const siteId = await makeSite('instance');
+    const early = new Date(Date.now() - 10 * DAY).toISOString();
+    await seed(siteId, {
+      instance_id: 'inst-first-01',
+      version: '1.0.0',
+      last_seen: new Date(Date.now() - 9 * DAY).toISOString(),
+      created: early,
+    });
+    await seed(siteId, {
+      instance_id: 'inst-first-01',
+      version: '2.0.0',
+      last_seen: new Date(Date.now() - 1 * DAY).toISOString(),
+      created: new Date(Date.now() - 9 * DAY).toISOString(),
+    });
+
+    const res = await stats(siteId, { ...range(30), window: 24 });
+    expect(res.instances).toHaveLength(1);
+    expect(res.instances[0].version).toBe('2.0.0');
+    expect(Date.parse(res.instances[0].first_seen)).toBeLessThanOrEqual(Date.parse(early) + 1000);
+  });
+
   it('tallies versions and deployments from the latest ping per instance', async () => {
     const siteId = await makeSite('instance');
     await seed(siteId, {

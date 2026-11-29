@@ -56,6 +56,26 @@ describe('instance ingest route', () => {
     expect((await pings(id)).totalItems).toBe(0);
   });
 
+  it('clamps a negative activeUsers to zero, on insert and on update', async () => {
+    const { id, slug } = await makeSite('instance');
+
+    await post(`/i/${slug}`, { instance_id: 'inst-negative1', activeUsers: -4 });
+    expect((await pings(id)).items[0].active_users).toBe(0);
+
+    await post(`/i/${slug}`, { instance_id: 'inst-negative1', activeUsers: 5 });
+    await post(`/i/${slug}`, { instance_id: 'inst-negative1', activeUsers: -4 });
+    const rows = await pings(id);
+    expect(rows.totalItems).toBe(1);
+    expect(rows.items[0].active_users).toBe(0);
+  });
+
+  it('rejects a body larger than 4 KB', async () => {
+    const { id, slug } = await makeSite('instance');
+    const res = await post(`/i/${slug}`, { instance_id: 'inst-bigbody01', padding: 'x'.repeat(5000) });
+    expect(res.status).not.toBe(204);
+    expect((await pings(id)).totalItems).toBe(0);
+  });
+
   it('404s cross-kind traffic in both directions', async () => {
     const pageview = await makeSite(null);
     expect((await post(`/i/${pageview.slug}`, { instance_id: 'inst-bbbbbbbb' })).status).toBe(404);
