@@ -86,6 +86,9 @@ migrate(
       new TextField({ name: 'hour', required: true, max: 20 }),
       new TextField({ name: 'version', max: 50 }),
       new NumberField({ name: 'active_users', onlyInt: true }),
+      // Explicit last-ping timestamp (not the autodate `updated`): stats need
+      // a controllable timestamp and tests must be able to backfill it.
+      new DateField({ name: 'last_seen' }),
       new TextField({ name: 'deployment', max: 30 }),
       new JSONField({ name: 'extras', maxSize: 20000 }),
     ]);

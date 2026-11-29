@@ -87,6 +87,7 @@ function activeUsers(v) {
 }
 
 function applyPayload(rec, payload) {
+    rec.set('last_seen', payload.now);
     if (payload.version !== undefined) rec.set('version', payload.version);
     if (payload.deployment !== undefined) rec.set('deployment', payload.deployment);
     if (payload.active_users !== null) rec.set('active_users', payload.active_users);
@@ -161,6 +162,7 @@ function handler(e) {
         version: body.version === undefined ? undefined : str(body.version, 50),
         deployment: body.deployment === undefined ? undefined : str(body.deployment, 30),
         active_users: activeUsers(body.activeUsers),
+        now: new Date().toISOString(),
         extras: extrasFrom(body, declaredFields(site)),
     });
 
