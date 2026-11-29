@@ -142,6 +142,8 @@ if [[ "$MODE" == "lint" ]]; then
   # The tracking ingest proxy must be present in the nginx config.
   grep -q 'location /t/ {' "$RENDER_OUT" \
     || fail "rendered nginx config missing /t/ tracking proxy"
+  grep -q 'location /i/ {' "$RENDER_OUT" \
+    || fail "rendered nginx config missing /i/ instance ingest proxy"
   ok "lint + render checks passed"
   exit 0
 fi
@@ -308,7 +310,7 @@ fi
 ok "site created (id=$SITE_ID)"
 
 INGEST_BODY=$(mktemp)
-trap 'rm -f "$SETUP_LOGIN_BODY" "$SITE_BODY" "$INGEST_BODY"; cleanup_portforwards; cleanup_kind' EXIT INT TERM
+trap 'rm -f "$SETUP_LOGIN_BODY" "$SITE_BODY" "$INGEST_BODY" "$INSTANCE_BODY"; cleanup_portforwards; cleanup_kind' EXIT INT TERM
 python3 -c 'import json,sys; print(json.dumps({"visitor":"smoke-visitor","type":"view","page":"/","referrer":"https://example.com","browser":"Chrome","os":"Linux","device":"Desktop","screen":"1920x1080"}))' > "$INGEST_BODY"
 log "ingesting a view via the frontend /t/ proxy ..."
 INGEST_STATUS=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
@@ -318,6 +320,26 @@ INGEST_STATUS=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
   "http://localhost:$FE_PORT/t/$SLUG" || echo "000")
 [[ "$INGEST_STATUS" == "204" ]] || fail "ingest via FE /t/ returned HTTP $INGEST_STATUS"
 ok "ingest via FE /t/ → HTTP 204"
+
+# Instance telemetry loop: an instance target and a ping through /i/.
+INSTANCE_SLUG="smoke-inst-$(date +%s)"
+INSTANCE_BODY=$(mktemp)
+python3 -c 'import json,sys; print(json.dumps({"name":"smoke-instance","tracking_id":sys.argv[1],"endpoint_slug":sys.argv[1],"allowed_origins":[],"kind":"instance","created_by":sys.argv[2]}))' \
+  "$INSTANCE_SLUG" "$SUPERUSER_ID" > "$INSTANCE_BODY"
+INSTANCE_ID=$(curl -fsS --max-time 10 \
+  -X POST -H "Authorization: $SETUP_TOKEN" -H 'Content-Type: application/json' \
+  --data-binary "@$INSTANCE_BODY" \
+  "http://localhost:$PB_PORT/api/collections/sites/records" \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+[[ -n "$INSTANCE_ID" ]] || fail "could not create instance site record"
+log "pinging the instance ingest via the frontend /i/ proxy ..."
+INSTANCE_STATUS=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
+  -X POST -H 'Content-Type: application/json' \
+  -H 'Sec-Fetch-Site: same-origin' \
+  --data '{"instance_id":"smoke-instance-01","version":"1.4.1","activeUsers":1}' \
+  "http://localhost:$FE_PORT/i/$INSTANCE_SLUG" || echo "000")
+[[ "$INSTANCE_STATUS" == "204" ]] || fail "instance ping via FE /i/ returned HTTP $INSTANCE_STATUS"
+ok "instance ping via FE /i/ → HTTP 204"
 
 log "reading stats back via the frontend /api/ proxy ..."
 STATS=$(curl -fsS --max-time 10 \
