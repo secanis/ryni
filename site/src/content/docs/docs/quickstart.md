@@ -31,4 +31,5 @@ http://localhost:3000
 Sign in with `PB_SUPERUSER_EMAIL` / `PB_SUPERUSER_PASSWORD` — that's the
 global admin, created on first boot.
 
-Next: [create a site and start tracking](/docs/tracking/).
+Next: [create a site and start tracking](/docs/tracking/), or
+[add an application](/docs/instance-telemetry/) and send it a ping.

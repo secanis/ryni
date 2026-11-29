@@ -29,10 +29,19 @@ const variantA = `<script async src="https://ryni.example/ryni.js"
 
 const variantB = `<script async src="/ryni.js" data-ryni-site="<tracking_id>"><\/script>`;
 
+const pingSnippet = `curl -X POST https://ryni.example/i/<endpoint_slug> \\
+  -H 'Content-Type: application/json' \\
+  -d '{"instance_id":"<random-uuid>","version":"1.4.2",
+       "activeUsers":12,"deployment":"docker"}'`;
+
 const features = [
   {
     title: 'Per-site dashboards',
     body: 'Views, unique visitors, average duration, bounce rate, live visitors, time-series, and referrer / browser / OS / device / screen / page breakdowns.',
+  },
+  {
+    title: 'Instance telemetry',
+    body: 'Track self-hosted apps, not just websites: how many installations are running, which versions, and the numbers they choose to report. One hourly ping, no cookies.',
   },
   {
     title: 'Two tracking modes',
@@ -327,7 +336,8 @@ const features = [
         <h1>RÝNI</h1>
         <p class="tagline">
           Self-hosted, privacy-preserving web analytics — no cookies, no
-          fingerprinting, respects Do Not Track.
+          fingerprinting, respects Do Not Track. Tracks websites and the
+          instances your applications are running on.
         </p>
         <a class="cta" href="/docs/">Read the docs</a>
         <a class="cta-secondary" href="https://github.com/secanis/ryni">GitHub</a>
@@ -363,6 +373,17 @@ const features = [
         <p style="color: var(--sl-color-gray-3); font-size: 0.9rem">
           Full setup, configuration, Helm values and SSO: see the
           <a href="/docs/">documentation</a>.
+        </p>
+      </section>
+
+      <section>
+        <h2>Tracking an application</h2>
+        <p class="snippet-label">Instance telemetry — one ping per hour</p>
+        <pre><code>{pingSnippet}</code></pre>
+        <p style="color: var(--sl-color-gray-3); font-size: 0.9rem">
+          An <em>instance</em> target reports that it is running, its version and
+          its user count — no browser script, no cookies, no visitor ids. See
+          <a href="/docs/instance-telemetry/">instance telemetry</a>.
         </p>
       </section>
 

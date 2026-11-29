@@ -10,6 +10,7 @@ vi.mock('@solidjs/router', () => ({
 }));
 
 import SiteCard from './SiteCard';
+import { pb } from '~/services/pocketbase';
 import type { Site } from '~/types';
 
 const site: Site = {
@@ -46,5 +47,27 @@ describe('SiteCard', () => {
   it('renders no label pills for a site without labels', () => {
     const host = mount({ labels: undefined });
     expect(host.querySelectorAll('span.rounded-full')).toHaveLength(0);
+  });
+
+  it('marks an instance site and loads instance stats', async () => {
+    const send = vi.mocked(pb.send);
+    send.mockResolvedValueOnce({
+      activeInstances: 2,
+      totalInstances: 5,
+      windowHours: 24,
+      instances: [],
+      versions: [],
+      deployments: [],
+      fields: [],
+      series: [{ date: '2026-11-28', activeInstances: 2, instanceHours: 4 }],
+    } as never);
+
+    const host = mount({ kind: 'instance' });
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(send).toHaveBeenCalledWith(expect.stringContaining('/instance-stats'), expect.anything());
+    expect(send).not.toHaveBeenCalledWith(expect.stringContaining('/stats'), expect.anything());
+    expect(host.textContent).toContain('telemetry');
+    expect(host.textContent).toContain('2');
   });
 });

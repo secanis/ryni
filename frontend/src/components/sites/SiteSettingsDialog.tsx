@@ -1,9 +1,10 @@
-import { createSignal, untrack } from 'solid-js';
+import { createSignal, Show, untrack } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { Trash2 } from 'lucide-solid';
 import { sitesStore } from '~/stores/sites';
 import { disclosureModeOf, trackingModeOf } from '~/utils/privacy';
 import { parseLabels } from '~/utils/labels';
+import { formatInstanceFields, parseInstanceFields } from '~/utils/instanceFields';
 import CopyButton from '~/components/ui/CopyButton';
 import type { DisclosureMode, Site, TrackingMode } from '~/types';
 
@@ -32,6 +33,10 @@ export default function SiteSettingsDialog(props: {
   const [labels, setLabels] = createSignal(
     untrack(() => (props.site.labels || []).join(', ')),
   );
+  const [fieldsText, setFieldsText] = createSignal(
+    untrack(() => formatInstanceFields(props.site.fields)),
+  );
+  const isInstance = () => props.site.kind === 'instance';
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal('');
 
@@ -50,6 +55,7 @@ export default function SiteSettingsDialog(props: {
         tracking_mode: trackingMode(),
         disclosure_mode: disclosureMode(),
         labels: parseLabels(labels()),
+        ...(isInstance() ? { fields: parseInstanceFields(fieldsText()) } : {}),
       });
       props.onSaved?.(updated);
       props.onClose();
@@ -105,18 +111,52 @@ export default function SiteSettingsDialog(props: {
               class={field}
             />
           </div>
+          <Show when={!isInstance()}>
+            <div>
+              <label for="site-origins" class="block text-sm mb-1">
+                Site URL(s) — allowed origins (Variant A, comma-separated)
+              </label>
+              <input
+                id="site-origins"
+                value={origins()}
+                onInput={(e) => setOrigins(e.currentTarget.value)}
+                placeholder="https://mysite.example"
+                class={field}
+              />
+            </div>
+          </Show>
+          <Show when={isInstance()}>
+            <div>
+              <label for="site-fields" class="block text-sm mb-1">
+                Extra fields (key:type:label, comma-separated — types: string, number, boolean)
+              </label>
+              <textarea
+                id="site-fields"
+                value={fieldsText()}
+                onInput={(e) => setFieldsText(e.currentTarget.value)}
+                placeholder="build:string:Build, storageGb:number:Storage"
+                rows={3}
+                class={field}
+              />
+              <p class="text-xs text-muted mt-1">
+                version, activeUsers and deployment are always accepted. Anything not declared here is
+                ignored by the ingest.
+              </p>
+            </div>
+          </Show>
           <div>
-            <label for="site-origins" class="block text-sm mb-1">
-              Site URL(s) — allowed origins (Variant A, comma-separated)
+            <label for="site-labels" class="block text-sm mb-1">
+              Labels (comma-separated)
             </label>
             <input
-              id="site-origins"
-              value={origins()}
-              onInput={(e) => setOrigins(e.currentTarget.value)}
-              placeholder="https://mysite.example"
+              id="site-labels"
+              value={labels()}
+              onInput={(e) => setLabels(e.currentTarget.value)}
+              placeholder="production, customer-acme"
               class={field}
             />
           </div>
+          <Show when={!isInstance()}>
           <div>
             <label for="site-labels" class="block text-sm mb-1">
               Labels (comma-separated)
@@ -159,6 +199,7 @@ export default function SiteSettingsDialog(props: {
               <option value="banner">Banner</option>
             </select>
           </div>
+          </Show>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-sm mb-1">Tracking id</label>
@@ -169,7 +210,10 @@ export default function SiteSettingsDialog(props: {
             </div>
             <div>
               <label class="block text-sm mb-1">Tracking endpoint</label>
-              <code class="font-mono text-sm break-all">/t/{props.site.endpoint_slug}</code>
+              <code class="font-mono text-sm break-all">
+                {isInstance() ? 'POST /i/' : '/t/'}
+                {props.site.endpoint_slug}
+              </code>
             </div>
           </div>
         </div>

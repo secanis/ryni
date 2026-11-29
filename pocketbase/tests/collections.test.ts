@@ -232,6 +232,105 @@ describe('collections', () => {
     expect(site.id).toBeTruthy();
   });
 
+  describe('instance telemetry schema', () => {
+    it('adds kind and fields to sites and creates instance_pings', async () => {
+      const admin = await createAdminClient();
+
+      const sites = await admin.collections.getOne('sites');
+      const byName = new Map<string, any>(sites.fields.map((f: any) => [f.name, f]));
+      expect(byName.get('kind')?.values).toEqual(['pageview', 'instance']);
+      expect(byName.get('kind')?.required).toBeFalsy();
+      expect(byName.get('fields')?.type).toBe('json');
+
+      const pings = await admin.collections.getOne('instance_pings');
+      const pingFields = pings.fields.map((f: any) => f.name);
+      for (const f of ['created', 'updated', 'site', 'instance_id', 'hour', 'version', 'active_users', 'deployment', 'extras']) {
+        expect(pingFields).toContain(f);
+      }
+      expect(pings.createRule).toBeFalsy();
+      expect(pings.listRule).toBeFalsy();
+    });
+
+    it('rejects declared fields that shadow built-ins or break the shape', async () => {
+      const user = await createUserClient('fields-bad');
+
+      const base = {
+        name: 'Fields Site',
+        allowed_origins: [],
+        created_by: user.userId,
+        kind: 'instance',
+      };
+
+      await expectRejected(
+        user.pb.collection('sites').create({
+          ...base,
+          tracking_id: rand(),
+          endpoint_slug: rand(),
+          fields: [{ key: 'version', type: 'string', label: 'Version' }],
+        }),
+        400,
+      );
+
+      await expectRejected(
+        user.pb.collection('sites').create({
+          ...base,
+          tracking_id: rand(),
+          endpoint_slug: rand(),
+          fields: Array.from({ length: 21 }, (_, i) => ({ key: `f${i}`, type: 'string', label: `F${i}` })),
+        }),
+        400,
+      );
+
+      await expectRejected(
+        user.pb.collection('sites').create({
+          ...base,
+          tracking_id: rand(),
+          endpoint_slug: rand(),
+          fields: [{ key: 'Bad Key', type: 'string', label: 'X' }],
+        }),
+        400,
+      );
+
+      const trackingId = rand();
+      const ok = await user.pb.collection('sites').create({
+        ...base,
+        tracking_id: trackingId,
+        endpoint_slug: trackingId,
+        fields: [{ key: 'build', type: 'string', label: 'Build' }],
+      });
+      expect(ok.id).toBeTruthy();
+
+      await expectRejected(
+        user.pb.collection('sites').update(ok.id, {
+          fields: [{ key: 'activeUsers', type: 'number', label: 'Users' }],
+        }),
+        400,
+      );
+    });
+
+    it('rejects duplicate rows for the same site, instance and hour', async () => {
+      const admin = await createAdminClient();
+      const trackingId = rand();
+      const site = await admin.collection('sites').create({
+        name: 'Ping Site',
+        tracking_id: trackingId,
+        endpoint_slug: trackingId,
+        allowed_origins: [],
+        kind: 'instance',
+        created_by: admin.authStore.model?.id,
+      });
+
+      const row = {
+        site: site.id,
+        instance_id: 'inst-unique-1',
+        hour: '2026-11-29T10',
+        version: '1.0.0',
+      };
+      await admin.collection('instance_pings').create(row);
+      await expectRejected(admin.collection('instance_pings').create({ ...row, version: '1.0.1' }), 400);
+    });
+  });
+
   describe('labels field', () => {
     it('exposes an optional labels JSON field on sites', async () => {
       const admin = await createAdminClient();

@@ -37,6 +37,7 @@ export default defineConfig({
 						{ label: 'Overview', slug: 'docs' },
 						{ label: 'Quick start', slug: 'docs/quickstart' },
 						{ label: 'Tracking a website', slug: 'docs/tracking' },
+						{ label: 'Instance telemetry', slug: 'docs/instance-telemetry' },
 						{ label: 'Configuration', slug: 'docs/configuration' },
 						{ label: 'Privacy & GDPR', slug: 'docs/privacy' },
 						{ label: 'Helm', slug: 'docs/helm' },
