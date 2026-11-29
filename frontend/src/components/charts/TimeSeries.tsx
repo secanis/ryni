@@ -71,6 +71,7 @@ export default function TimeSeries(props: {
   showUniques?: boolean;
   /** Noun for the plotted value, used in the aria label and tooltip. */
   seriesLabel?: string;
+  onSvg?: (el: SVGSVGElement) => void;
 }) {
   const label = () => props.seriesLabel || 'views';
   return (
@@ -81,6 +82,7 @@ export default function TimeSeries(props: {
           points={props.points}
           showUniques={props.showUniques !== false}
           label={label()}
+          onSvg={props.onSvg}
         />
       }
     >
@@ -143,7 +145,12 @@ function MiniSeries(props: { points: SeriesPoint[]; label: string }) {
 // Full chart with axes and hover tooltip. The viewBox width tracks the measured
 // container width so the SVG maps 1:1 to pixels (no letterboxing, no text
 // distortion) while still spanning the full card width.
-function FullSeries(props: { points: SeriesPoint[]; showUniques: boolean; label: string }) {
+function FullSeries(props: {
+  points: SeriesPoint[];
+  showUniques: boolean;
+  label: string;
+  onSvg?: (el: SVGSVGElement) => void;
+}) {
   const [hover, setHover] = createSignal<number | null>(null);
   const [width, setWidth] = createSignal(600);
   let host: HTMLDivElement | undefined;
@@ -187,6 +194,7 @@ function FullSeries(props: { points: SeriesPoint[]; showUniques: boolean; label:
   return (
     <div ref={host} class="w-full">
       <svg
+        ref={(el) => props.onSvg?.(el)}
         viewBox={`0 0 ${W()} ${H}`}
         class="w-full"
         style={{ height: `${H}px`, display: 'block' }}
@@ -277,6 +285,7 @@ function FullSeries(props: { points: SeriesPoint[]; showUniques: boolean; label:
               width={step()}
               height={plotH()}
               fill="transparent"
+              data-export-hide
               aria-label={
                 props.showUniques
                   ? `${p.date}: ${p.views} ${props.label}, ${p.uniqueVisitors} visitors`
@@ -302,7 +311,7 @@ function FullSeries(props: { points: SeriesPoint[]; showUniques: boolean; label:
             const tx = () => Math.min(Math.max(cx(), tw() / 2 + 4), W() - tw() / 2 - 4);
             const ry = () => Math.max(2, y(h().point.views) - gap - th);
             return (
-              <g pointer-events="none">
+              <g pointer-events="none" data-export-hide>
                 <line
                   x1={cx()}
                   x2={cx()}

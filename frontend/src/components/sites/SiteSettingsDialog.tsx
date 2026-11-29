@@ -158,6 +158,18 @@ export default function SiteSettingsDialog(props: {
           </div>
           <Show when={!isInstance()}>
           <div>
+            <label for="site-labels" class="block text-sm mb-1">
+              Labels (comma-separated)
+            </label>
+            <input
+              id="site-labels"
+              value={labels()}
+              onInput={(e) => setLabels(e.currentTarget.value)}
+              placeholder="production, customer-acme"
+              class={field}
+            />
+          </div>
+          <div>
             <label for="site-tracking-mode" class="block text-sm mb-1">
               Privacy tier
             </label>

@@ -1,5 +1,4 @@
-import { createSignal, onMount, Show } from 'solid-js';
-import { useNavigate } from '@solidjs/router';
+import { createSignal, onMount, Show } from 'solid-js';import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import type { InstancePoint, SeriesPoint, Site } from '~/types';
 import CopyButton from '~/components/ui/CopyButton';
