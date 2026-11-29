@@ -55,6 +55,29 @@ describe('site dialogs', () => {
     expect(host.textContent).toContain('Proxy');
   });
 
+  it('TrackingCodeDialog shows a curl ping for an instance site', () => {
+    const host = mount(() => (
+      <TrackingCodeDialog
+        site={{ ...site, kind: 'instance', fields: [{ key: 'build', type: 'string', label: 'Build' }] }}
+        onClose={() => {}}
+      />
+    ));
+    expect(host.textContent).toContain('Ping setup');
+    expect(host.textContent).toContain('curl -X POST');
+    expect(host.textContent).toContain('/i/abc123');
+    expect(host.textContent).toContain('build');
+    expect(host.textContent).not.toContain('Proxy');
+  });
+
+  it('SiteSettingsDialog shows the fields editor and hides pageview options for an instance site', () => {
+    const host = mount(() => (
+      <SiteSettingsDialog site={{ ...site, kind: 'instance', fields: [] }} onClose={() => {}} />
+    ));
+    expect(host.textContent).toContain('Extra fields');
+    expect(host.textContent).not.toContain('Allowed origins');
+    expect(host.textContent).not.toContain('Privacy tier');
+  });
+
   it('CampaignLinksDialog renders the title and the campaign builder', () => {
     const host = mount(() => <CampaignLinksDialog site={site} onClose={() => {}} />);
     expect(host.textContent).toContain('Campaign links');
