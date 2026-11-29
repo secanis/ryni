@@ -21,6 +21,8 @@ One client script, two ways to deploy it:
 - Per-site dashboards: views, unique visitors, average duration, bounce rate,
   live visitors, time-series, and referrer / browser / OS / device / screen /
   page breakdowns.
+- Exports: raw pageviews as CSV or JSON for any date range (no visitor
+  identifiers), plus the views chart as PNG or JPG.
 - **Instance telemetry**: self-hosted applications report `version`,
   `activeUsers` and declared fields with one hourly ping; the dashboard shows
   running installations, version mix and per-instance state.
