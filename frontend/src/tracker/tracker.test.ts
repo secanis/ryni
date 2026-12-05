@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { resolveVisitorId, shouldTrack } from '../tracker/identity';
-import { normalizeMode } from '../tracker/types';
+import { normalizeMode, resolveServer } from '../tracker/types';
 import { detectClient } from '../tracker/detect';
 import { buildPayload, endpointUrl } from '../tracker/track';
 
@@ -26,6 +26,17 @@ describe('identity', () => {
     expect(normalizeMode('minimal')).toBe('minimal');
     expect(normalizeMode('garbage')).toBe('standard');
     expect(normalizeMode(undefined)).toBe('standard');
+  });
+
+  it('resolveServer falls back to the page origin when the attribute is absent (proxy mode)', () => {
+    expect(resolveServer(undefined, 'https://site.example')).toBe('https://site.example');
+    expect(resolveServer('', 'https://site.example')).toBe('https://site.example');
+    expect(resolveServer('  ', 'https://site.example')).toBe('https://site.example');
+  });
+
+  it('resolveServer keeps an explicit server and strips trailing slashes', () => {
+    expect(resolveServer('https://ryni.example/', 'https://site.example')).toBe('https://ryni.example');
+    expect(resolveServer('https://ryni.example', 'https://site.example')).toBe('https://ryni.example');
   });
 
   it('standard + working localStorage returns a stable id per site, distinct across sites', () => {
