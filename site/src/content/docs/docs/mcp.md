@@ -9,8 +9,9 @@ create or manage sites. The endpoint is served by a small sidecar deployed in
 the same Helm release as PocketBase and the frontend.
 
 :::caution
-The Helm wiring is in place. The `ryni-mcp` service image is the remaining
-prerequisite: until it is published, enabling `mcp.enabled` leaves the
+The service code and Helm wiring are in place. The public
+`docker.io/secanis/ryni-mcp` repository is still awaiting its first release
+tag; until an image is published, enabling `mcp.enabled` leaves the
 Deployment in `ImagePullBackOff`.
 :::
 
@@ -78,9 +79,11 @@ not a second data layer:
 - Superusers are excluded: MCP login uses the `users` collection, not
   `_superusers`.
 
-The MCP transport is Streamable HTTP (`POST /mcp`). The sidecar targets the
-current 2026-07-28 protocol and keeps compatibility with 2025-06-18
-initialize-based clients.
+The MCP transport is Streamable HTTP (`POST /mcp`). The current official
+TypeScript SDK supports protocol revisions through 2025-11-25, so the sidecar
+targets that revision and keeps compatibility with 2025-06-18
+initialize-based clients. Move the version constant when the SDK adds
+2026-07-28 transport support.
 
 ### Why a sidecar
 
@@ -121,10 +124,12 @@ Scopes:
 
 ### Personal API keys
 
-For scripts and clients without OAuth. Keys are per user, revocable, scoped,
-optionally restricted to selected sites, and can expire. They are stored as a
-lookup prefix plus HMAC hash; the full key is shown once. The same key can be
-sent as `Authorization: Bearer` or as the password in HTTP Basic auth.
+For scripts and clients without OAuth. Create them under **Settings → API
+keys** (available to every signed-in user). Keys are per user, revocable,
+scoped, optionally restricted to selected sites, and can expire. They are
+stored as a lookup prefix plus HMAC hash; the full key is shown once. The same
+key can be sent as `Authorization: Bearer` or as the password in HTTP Basic
+auth. Keys inherit your current site permissions and cannot exceed them.
 
 ### Basic auth
 
@@ -212,7 +217,7 @@ The sidecar image must:
   filesystem with `/tmp` writable;
 - run as uid/gid `1000` (the chart's security context);
 - read `MCP_PUBLIC_URL`, `MCP_RESOURCE_URL`, `MCP_ALLOWED_ORIGINS`,
-  `PB_INTERNAL_URL`, `MCP_BASIC_AUTH`, `MCP_SECRET_KEY`,
+  `PB_INTERNAL_URL`, `MCP_BASIC_AUTH`, `MCP_KEY_PREFIX`, `MCP_SECRET_KEY`,
   `MCP_API_KEY_PEPPER` and `MCP_TRUST_PROXY` from the environment.
 
 ## Backup and recovery

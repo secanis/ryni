@@ -1,4 +1,4 @@
-.PHONY: up down logs test test-pb build lint-helm test-helm build-images keep-kind clean-kind
+.PHONY: up down logs test test-mcp test-pb build build-mcp lint-helm test-helm build-images keep-kind clean-kind
 
 HELM_CHART   := helm/ryni
 KIND_CLUSTER := ryni-test
@@ -20,11 +20,17 @@ logs:
 test:
 	cd frontend && npm test
 
+test-mcp:
+	cd mcp && npm test
+
 test-pb:
 	cd pocketbase && npm test
 
 build:
 	cd frontend && npm run build
+
+build-mcp:
+	cd mcp && npm run build
 
 lint-helm: ## helm lint + helm template render check
 	@$(SCRIPTS_DIR)/test-helm.sh --lint-only

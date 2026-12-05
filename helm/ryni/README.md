@@ -94,6 +94,7 @@ See `values.yaml` for the full, commented list. The commonly-overridden ones:
 | `mcp.enabled` | `false` | Deploy and advertise the MCP sidecar |
 | `mcp.url` | `""` | Override the public MCP endpoint (default derived from ingress) |
 | `mcp.image.tag` | `v0.1.0` | MCP sidecar image tag |
+| `mcp.keyPrefix` | `ryni` | Personal API-key prefix |
 | `mcp.persistence.size` | `1Gi` | MCP state PVC size |
 | `pocketbase.persistence.storageClass` | `longhorn` | StorageClass for `pb_data` |
 | `pocketbase.persistence.size` | `5Gi` | PVC size |

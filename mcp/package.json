@@ -1,0 +1,38 @@
+{
+  "name": "ryni-mcp",
+  "version": "0.1.0",
+  "description": "R\u00ddNI MCP sidecar \u2014 MCP over Streamable HTTP with OAuth 2.1 and per-user API keys",
+  "scripts": {
+    "test": "vitest run --passWithNoTests",
+    "build": "tsc --noEmit && esbuild src/server.ts --bundle --platform=node --format=cjs --target=node24 --outfile=dist/server.cjs",
+    "start": "node dist/server.cjs",
+    "dev": "tsx src/server.ts",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.2.1",
+    "mcp-oauth-server": "^1.1.0",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.23",
+    "@types/node": "^24.10.1",
+    "@types/supertest": "^6.0.3",
+    "esbuild": "^0.28.2",
+    "supertest": "^7.1.4",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.5"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

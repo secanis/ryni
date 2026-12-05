@@ -11,6 +11,14 @@ export default function Login() {
   const [error, setError] = createSignal('');
   const [busy, setBusy] = createSignal(false);
 
+  // Preserve the MCP consent return path across sign-in. Only same-origin
+  // absolute paths are accepted, so this cannot become an open redirect.
+  function nextPath(): string {
+    const raw = new URLSearchParams(window.location.search).get('next');
+    if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return '/';
+    return raw;
+  }
+
   // SSO discovery is best-effort: the local email/password login must keep
   // working even when the auth-methods endpoint is unreachable.
   onMount(async () => {
@@ -30,7 +38,7 @@ export default function Login() {
     setBusy(true);
     try {
       await auth.signIn(email(), password());
-      navigate('/', { replace: true });
+      navigate(nextPath(), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {
@@ -43,7 +51,7 @@ export default function Login() {
     setBusy(true);
     try {
       await auth.signInWithOidc();
-      navigate('/', { replace: true });
+      navigate(nextPath(), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'SSO login failed');
     } finally {

@@ -3,6 +3,7 @@ import { Router, Route, Navigate } from '@solidjs/router';
 import { auth } from '~/stores/auth';
 
 const Login = lazy(() => import('~/pages/Login'));
+const McpConsent = lazy(() => import('~/pages/McpConsent'));
 const Setup = lazy(() => import('~/pages/Setup'));
 const Sites = lazy(() => import('~/pages/Sites'));
 const SiteNew = lazy(() => import('~/pages/SiteNew'));
@@ -27,6 +28,7 @@ export default function App() {
     <Router>
       <Route path="/login" component={Login} />
       <Route path="/setup" component={Setup} />
+      <Route path="/mcp/consent" component={McpConsent} />
       <Route path="/" component={RequireAuth}>
         <Route path="/" component={Sites} />
         <Route path="/sites/new" component={SiteNew} />

@@ -230,6 +230,11 @@
             "both"
           ]
         },
+        "keyPrefix": {
+          "type": "string",
+          "description": "Prefix for personal API keys (e.g. `ryni_pat_...`). Change for a second product using the same sidecar.",
+          "default": "ryni"
+        },
         "startupProbe": {
           "type": "object",
           "description": "MCP startup probe tuning.",

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { pickCommit, pickVersion } from './src/utils/version';
 
 const pbUrl = (process.env.VITE_PB_URL || 'http://localhost:8090').replace(/\/+$/, '');
+const mcpUrl = (process.env.VITE_MCP_URL || 'http://localhost:3001').replace(/\/+$/, '');
 
 function git(args: string[], fallback: string): string {
   try {
@@ -51,6 +52,14 @@ export default defineConfig({
         target: pbUrl,
         changeOrigin: true,
       },
+      '/oauth/': {
+        target: mcpUrl,
+        changeOrigin: true,
+      },
+      '/mcp/healthz': {
+        target: mcpUrl,
+        changeOrigin: true,
+      },
     },
   },
   preview: {
@@ -62,6 +71,14 @@ export default defineConfig({
       },
       '/t/': {
         target: pbUrl,
+        changeOrigin: true,
+      },
+      '/oauth/': {
+        target: mcpUrl,
+        changeOrigin: true,
+      },
+      '/mcp/healthz': {
+        target: mcpUrl,
         changeOrigin: true,
       },
     },

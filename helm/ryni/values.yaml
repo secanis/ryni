@@ -80,6 +80,9 @@ mcp:
   # -- Basic-auth compatibility mode passed to the sidecar:
   # `off`, `api_key`, `password`, or `both`. OAuth remains the primary flow.
   basicAuth: api_key
+  # -- Prefix for personal API keys (e.g. `ryni_pat_...`). Change for a
+  # second product using the same sidecar.
+  keyPrefix: ryni
   startupProbe:
     periodSeconds: 2
     failureThreshold: 30
