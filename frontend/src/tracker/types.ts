@@ -16,6 +16,18 @@ export function normalizeMode(raw: string | null | undefined): TrackingMode {
   return 'standard';
 }
 
+/**
+ * Resolve `data-ryni-server` for the ingest endpoint.
+ *
+ * Variant A (cross-origin) sets the attribute to the Rýni origin. Variant B
+ * (same-origin proxy) omits it and the tracker must fall back to the page's
+ * own origin — otherwise `!cfg.server` short-circuits and no beacon is sent.
+ */
+export function resolveServer(raw: string | null | undefined, origin: string): string {
+  const value = raw && raw.trim() ? raw.trim() : origin;
+  return value.replace(/\/+$/, '');
+}
+
 export interface ClientInfo {
   browser: string;
   os: string;

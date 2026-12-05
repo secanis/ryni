@@ -19,13 +19,13 @@
 import { resolveVisitorId, shouldTrack } from './identity';
 import { detectClient } from './detect';
 import { buildPayload, endpointUrl } from './track';
-import { normalizeMode } from './types';
+import { normalizeMode, resolveServer } from './types';
 import type { TrackerConfig, UtmParams } from './types';
 
 function readConfig(): TrackerConfig {
   const el = document.currentScript as HTMLScriptElement | null;
   return {
-    server: (el?.getAttribute('data-ryni-server') || '').replace(/\/+$/, ''),
+    server: resolveServer(el?.getAttribute('data-ryni-server'), location.origin),
     site: el?.getAttribute('data-ryni-site') || '',
     detailed: el?.hasAttribute('data-ryni-detailed') ?? false,
     mode: normalizeMode(el?.getAttribute('data-ryni-mode')),
