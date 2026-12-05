@@ -1,0 +1,110 @@
+{{- if .Values.mcp.enabled -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ryni.mcp.fullname" . }}
+  namespace: {{ .Values.namespace.name }}
+  labels:
+    {{- include "ryni.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mcp
+spec:
+  replicas: {{ .Values.mcp.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "ryni.mcp.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "ryni.mcp.selectorLabels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "ryni.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.mcp.podSecurityContext | nindent 8 }}
+      containers:
+        - name: mcp
+          image: "{{ .Values.mcp.image.repository }}:{{ .Values.mcp.image.tag }}"
+          imagePullPolicy: {{ .Values.mcp.image.pullPolicy | default .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.mcp.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          env:
+            # OAuth issuer/resource metadata. The resource URL is the canonical
+            # MCP endpoint; the public URL is the browser-facing origin.
+            - name: MCP_PUBLIC_URL
+              value: {{ include "ryni.mcp.origin" . | quote }}
+            - name: MCP_RESOURCE_URL
+              value: {{ include "ryni.mcp.resourceUrl" . | quote }}
+            - name: MCP_ALLOWED_ORIGINS
+              value: {{ include "ryni.mcp.origin" . | quote }}
+            # Domain data stays in PocketBase; the sidecar calls it as the
+            # signed-in user. No superuser credential is passed.
+            - name: PB_INTERNAL_URL
+              value: "http://{{ include "ryni.pocketbase.fullname" . }}:{{ .Values.pocketbase.service.port }}"
+            - name: MCP_DB_PATH
+              value: /data/mcp.db
+            - name: MCP_BASIC_AUTH
+              value: {{ .Values.mcp.basicAuth | quote }}
+            - name: MCP_TRUST_PROXY
+              value: "1"
+            - name: NODE_ENV
+              value: production
+            - name: MCP_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ryni.mcp.secretName" . }}
+                  key: {{ .Values.mcp.secret.existingSecretKey }}
+            - name: MCP_API_KEY_PEPPER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "ryni.mcp.secretName" . }}
+                  key: {{ .Values.mcp.secret.existingSecretPepperKey }}
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: {{ .Values.mcp.startupProbe.periodSeconds }}
+            timeoutSeconds: 3
+            failureThreshold: {{ .Values.mcp.startupProbe.failureThreshold }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.mcp.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            # Writable /tmp for Node even with a read-only root filesystem.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          {{- if .Values.mcp.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "ryni.mcp.fullname" . }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: tmp
+          emptyDir: {}
+{{- end -}}

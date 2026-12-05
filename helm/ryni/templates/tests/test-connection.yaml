@@ -5,7 +5,8 @@ metadata:
   namespace: {{ .Values.namespace.name }}
   labels:
     {{- include "ryni.labels" . | nindent 4 }}
-    # Allowed to reach PocketBase by templates/networkpolicy.yaml.
+    # Allowed to reach PocketBase and the MCP sidecar by
+    # templates/networkpolicy.yaml.
     app.kubernetes.io/component: helm-test
   annotations:
     "helm.sh/hook": test
@@ -22,4 +23,9 @@ spec:
           URL="http://{{ include "ryni.pocketbase.fullname" . }}.{{ .Values.namespace.name }}.svc.cluster.local:{{ .Values.pocketbase.service.port }}{{ .Values.pocketbase.healthcheck.path }}"
           echo "Checking $URL"
           wget -q --spider "$URL"
+{{- if .Values.mcp.enabled }}
+          MCP_URL="http://{{ include "ryni.mcp.fullname" . }}.{{ .Values.namespace.name }}.svc.cluster.local:{{ .Values.mcp.service.port }}/healthz"
+          echo "Checking $MCP_URL"
+          wget -q --spider "$MCP_URL"
+{{- end }}
           echo "OK"

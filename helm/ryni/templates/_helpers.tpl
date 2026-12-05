@@ -76,6 +76,66 @@ PocketBase fullname helpers (for resources that need a stable name).
 {{- end -}}
 
 {{/*
+MCP sidecar helpers.
+*/}}
+{{- define "ryni.mcp.fullname" -}}
+{{- printf "%s-mcp" (include "ryni.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "ryni.mcp.selectorLabels" -}}
+{{ include "ryni.selectorLabels" . }}
+app.kubernetes.io/component: mcp
+{{- end -}}
+
+{{- define "ryni.mcp.secretName" -}}
+{{- if .Values.mcp.secret.existingSecret -}}
+{{- .Values.mcp.secret.existingSecret -}}
+{{- else -}}
+{{- include "ryni.mcp.fullname" . -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Public MCP endpoint advertised to the browser. Empty when the chart cannot
+derive one (no ingress and no explicit `mcp.url`); the UI then shows that MCP
+is enabled but has no endpoint.
+*/}}
+{{- define "ryni.mcp.publicUrl" -}}
+{{- if .Values.mcp.url -}}
+{{- .Values.mcp.url | trimSuffix "/" -}}
+{{- else if and .Values.mcp.enabled .Values.ingress.enabled .Values.ingress.hosts -}}
+{{- $scheme := "http" -}}
+{{- if .Values.ingress.tls -}}
+{{- $scheme = "https" -}}
+{{- end -}}
+{{- printf "%s://%s/mcp" $scheme (first .Values.ingress.hosts).host -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Origin of the MCP endpoint, used as OAuth issuer/allowed browser origin. Falls
+back to the in-cluster service when no public URL is configured.
+*/}}
+{{- define "ryni.mcp.origin" -}}
+{{- $public := include "ryni.mcp.publicUrl" . -}}
+{{- if $public -}}
+{{- $parsed := urlParse $public -}}
+{{- printf "%s://%s" $parsed.scheme $parsed.host -}}
+{{- else -}}
+{{- printf "http://%s.%s.svc.cluster.local:%v" (include "ryni.mcp.fullname" .) .Values.namespace.name .Values.mcp.service.port -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "ryni.mcp.resourceUrl" -}}
+{{- $public := include "ryni.mcp.publicUrl" . -}}
+{{- if $public -}}
+{{- $public -}}
+{{- else -}}
+{{- printf "%s/mcp" (include "ryni.mcp.origin" .) -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
 PB Secret name (auto-generated one).
 */}}
 {{- define "ryni.pocketbase.secretName" -}}

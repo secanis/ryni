@@ -82,6 +82,7 @@ data:
         }
 
         {{- $pbHost := printf "%s.%s.svc.cluster.local" (include "ryni.pocketbase.fullname" .) .Values.namespace.name }}
+        {{- $mcpHost := printf "%s.%s.svc.cluster.local" (include "ryni.mcp.fullname" .) .Values.namespace.name }}
         location /api/ {
             proxy_pass http://{{ $pbHost }}:{{ .Values.pocketbase.service.port }};
             proxy_http_version 1.1;
@@ -126,6 +127,62 @@ data:
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
             proxy_set_header X-Forwarded-Proto $scheme;
         }
+{{- if .Values.mcp.enabled }}
+
+        # MCP sidecar: the protocol endpoint plus OAuth authorization-server
+        # and protected-resource discovery. Same origin keeps cookies, CORS,
+        # TLS and the consent page simple. Streaming responses stay unbuffered.
+        location = /mcp {
+            proxy_pass http://{{ $mcpHost }}:{{ .Values.mcp.service.port }};
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_set_header Connection "";
+            proxy_buffering off;
+            proxy_read_timeout 3600s;
+            proxy_send_timeout 3600s;
+        }
+
+        # Public liveness probe for the superuser Settings status card. The
+        # sidecar's own probe uses /healthz; this maps /mcp/healthz onto it.
+        location = /mcp/healthz {
+            proxy_pass http://{{ $mcpHost }}:{{ .Values.mcp.service.port }}/healthz;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location ^~ /oauth/ {
+            proxy_pass http://{{ $mcpHost }}:{{ .Values.mcp.service.port }};
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location ^~ /.well-known/oauth-authorization-server {
+            proxy_pass http://{{ $mcpHost }}:{{ .Values.mcp.service.port }};
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        location ^~ /.well-known/oauth-protected-resource {
+            proxy_pass http://{{ $mcpHost }}:{{ .Values.mcp.service.port }};
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+{{- end }}
 
         # PocketBase realtime (SSE) — long-lived, unbuffered responses.
         location /api/realtime {

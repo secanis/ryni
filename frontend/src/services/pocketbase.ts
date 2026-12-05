@@ -7,7 +7,13 @@ import PocketBase from 'pocketbase';
 //   3. same origin (nginx proxies /api/ to PocketBase in Docker).
 declare global {
   interface Window {
-    __RYNI_CONFIG__?: { pbUrl?: string };
+    __RYNI_CONFIG__?: {
+      pbUrl?: string;
+      mcp?: {
+        enabled?: boolean;
+        url?: string;
+      };
+    };
   }
 }
 

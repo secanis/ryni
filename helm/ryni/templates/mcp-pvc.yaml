@@ -1,0 +1,23 @@
+{{- if and .Values.mcp.enabled .Values.mcp.persistence.enabled -}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "ryni.mcp.fullname" . }}
+  namespace: {{ .Values.namespace.name }}
+  labels:
+    {{- include "ryni.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mcp
+  annotations:
+    # Keep OAuth grants/API keys/PB tokens across `helm uninstall`. The
+    # StorageClass reclaim policy controls the underlying PV, same as PB.
+    "helm.sh/resource-policy": keep
+spec:
+  accessModes:
+    {{- toYaml .Values.mcp.persistence.accessModes | nindent 4 }}
+  resources:
+    requests:
+      storage: {{ .Values.mcp.persistence.size | quote }}
+  {{- with .Values.mcp.persistence.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+{{- end -}}

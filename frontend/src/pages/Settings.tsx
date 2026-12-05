@@ -2,6 +2,7 @@ import { createSignal, For, Show } from 'solid-js';
 import { auth } from '~/stores/auth';
 import OidcForm from '~/components/settings/OidcForm';
 import BackupPanel from '~/components/settings/BackupPanel';
+import McpPanel from '~/components/settings/McpPanel';
 
 type Tab = 'oidc' | 'backup';
 
@@ -18,6 +19,8 @@ export default function Settings() {
       <h1 class="text-2xl font-semibold">Settings</h1>
 
       <Show when={auth.isSuperuser()} fallback={<p class="text-muted">Admin only.</p>}>
+        <McpPanel />
+
         <div class="flex gap-1 border-b border-border">
           <For each={TABS}>
             {(t) => (
