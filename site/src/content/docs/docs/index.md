@@ -33,6 +33,8 @@ One client script, two ways to deploy it:
   delete). Any user can create a site and becomes its manager.
 - One **global admin** (PocketBase superuser): user management, OIDC/SSO,
   backups.
+- Self-service password changes under **Settings → Password** for every
+  signed-in account, the global admin included.
 - No cookies, no raw IP storage, honors Do Not Track.
 
 ## Getting around
