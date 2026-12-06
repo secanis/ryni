@@ -33,6 +33,14 @@ spec:
           imagePullPolicy: {{ .Values.frontend.image.pullPolicy | default .Values.image.pullPolicy }}
           securityContext:
             {{- toYaml .Values.frontend.containerSecurityContext | nindent 12 }}
+          env:
+            # Runtime config for the superuser Settings page. The chart
+            # derives the public endpoint from ingress, unless `mcp.url` is
+            # set explicitly.
+            - name: RYNI_MCP_ENABLED
+              value: {{ .Values.mcp.enabled | toString | quote }}
+            - name: RYNI_MCP_URL
+              value: {{ include "ryni.mcp.publicUrl" . | quote }}
           ports:
             - name: http
               containerPort: {{ .Values.frontend.service.port }}

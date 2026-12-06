@@ -30,6 +30,11 @@ services:
             dockerfile: Dockerfile
         ports:
             - '3000:8080'
+        environment:
+            # Helm deploys the MCP sidecar and derives this automatically. In
+            # plain Compose, point these at a separately deployed MCP service.
+            - RYNI_MCP_ENABLED=${RYNI_MCP_ENABLED:-false}
+            - RYNI_MCP_URL=${RYNI_MCP_URL:-}
         depends_on:
             - pocketbase
         restart: unless-stopped

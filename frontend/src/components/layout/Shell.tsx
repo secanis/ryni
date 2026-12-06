@@ -21,15 +21,15 @@ export default function Shell(props: ParentProps) {
               <A href="/about" class="hover:underline">
                 About
               </A>
+              <A href="/settings" class="hover:underline">
+                Settings
+              </A>
             </nav>
           </Show>
           <Show when={auth.isSuperuser()}>
             <nav class="flex gap-3 text-sm text-muted">
               <A href="/admin/users" class="hover:underline">
                 Users
-              </A>
-              <A href="/settings" class="hover:underline">
-                Settings
               </A>
             </nav>
           </Show>

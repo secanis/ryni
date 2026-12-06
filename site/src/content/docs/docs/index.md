@@ -27,6 +27,8 @@ One client script, two ways to deploy it:
   `activeUsers` and declared fields with one hourly ping; the dashboard shows
   running installations, version mix and per-instance state.
 - Multiple websites and applications, each with its own tracking id.
+- **Optional MCP endpoint** for AI clients: read stats and telemetry, create
+  and manage sites, OAuth 2.1 + API keys, no superuser access.
 - Per-site roles: **viewer** (read) and **manager** (read, configure, share,
   delete). Any user can create a site and becomes its manager.
 - One **global admin** (PocketBase superuser): user management, OIDC/SSO,
@@ -43,5 +45,6 @@ One client script, two ways to deploy it:
 - [Privacy & GDPR](/docs/privacy/) — tracking tiers, device storage, and
   disclosure copy.
 - [Helm](/docs/helm/) — install on Kubernetes.
+- [MCP](/docs/mcp/) — connect AI clients with OAuth or API keys.
 - [SSO & backups](/docs/sso-and-backups/) — OIDC and instance backups.
 - [Development](/docs/development/) — build from source.

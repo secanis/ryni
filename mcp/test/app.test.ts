@@ -1,0 +1,302 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import request from 'supertest';
+import { createHash, randomBytes } from 'node:crypto';
+import { buildApp, type BuiltApp } from '../src/app.js';
+import { loadConfig } from '../src/config.js';
+
+const PB_TOKEN = 'pb-session-token-1234567890';
+const PB_REFRESHED = 'pb-session-refreshed';
+
+function mockFetch() {
+  return vi.fn(async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (url.endsWith('/api/health')) return Response.json({ status: 'ok' });
+    if (url.includes('/api/collections/users/auth-refresh')) {
+      return Response.json({
+        token: PB_REFRESHED,
+        record: { id: 'user1234567890', collectionName: 'users', email: 'user@example.com' },
+      });
+    }
+    if (url.includes('/api/collections/sites/records')) {
+      return Response.json({
+        page: 1,
+        perPage: 50,
+        totalItems: 1,
+        items: [{ id: 'abcdefghij12345', name: 'Example site', kind: 'pageview' }],
+      });
+    }
+    if (url.includes('/api/collections/users/auth-with-password')) {
+      return Response.json({
+        token: PB_REFRESHED,
+        record: { id: 'user1234567890', collectionName: 'users', email: 'user@example.com' },
+      });
+    }
+    throw new Error(`unexpected fetch: ${url}`);
+  });
+}
+
+function pkce() {
+  const verifier = randomBytes(32).toString('base64url');
+  const challenge = createHash('sha256').update(verifier).digest('base64url');
+  return { verifier, challenge };
+}
+
+describe('MCP app', () => {
+  let built: BuiltApp;
+  let fetchMock: ReturnType<typeof mockFetch>;
+
+  beforeEach(() => {
+    fetchMock = mockFetch();
+    vi.stubGlobal('fetch', fetchMock);
+    const config = loadConfig({
+      ...process.env,
+      MCP_PUBLIC_URL: 'http://localhost:3000',
+      MCP_SECRET_KEY: 'x'.repeat(32),
+      MCP_API_KEY_PEPPER: 'test-pepper',
+      PB_INTERNAL_URL: 'http://pb.test',
+      MCP_ALLOWED_ORIGINS: 'http://localhost:3000',
+    });
+    built = buildApp(config, ':memory:');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('reports health when PocketBase is reachable', async () => {
+    const res = await request(built.app).get('/healthz');
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: 'ok', db: true, pocketbase: true });
+  });
+
+  it('serves root authorization-server and protected-resource metadata', async () => {
+    const as = await request(built.app).get('/.well-known/oauth-authorization-server');
+    expect(as.status).toBe(200);
+    expect(as.body.issuer).toBe('http://localhost:3000/');
+    expect(as.body.authorization_endpoint).toBe('http://localhost:3000/oauth/authorize');
+    expect(as.body.code_challenge_methods_supported).toContain('S256');
+
+    const prm = await request(built.app).get('/.well-known/oauth-protected-resource');
+    expect(prm.status).toBe(200);
+    expect(prm.body.resource).toBe('http://localhost:3000/mcp');
+    expect(prm.body.scopes_supported).toContain('mcp:read');
+  });
+
+  it('rejects MCP requests without a token', async () => {
+    const res = await request(built.app)
+      .post('/mcp')
+      .set('Accept', 'application/json, text/event-stream')
+      .send({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
+    expect(res.status).toBe(401);
+    expect(res.headers['www-authenticate']).toContain('resource_metadata=');
+  });
+
+  it('creates, lists and revokes a user API key', async () => {
+    const created = await request(built.app)
+      .post('/oauth/keys')
+      .set('Authorization', `Bearer ${PB_TOKEN}`)
+      .send({ name: 'CI', scopes: ['mcp:read'], expiresInDays: 30 });
+    expect(created.status).toBe(201);
+    expect(created.body.key).toMatch(/^ryni_pat_[a-f0-9]+_[a-f0-9]+$/);
+
+    const listed = await request(built.app)
+      .get('/oauth/keys')
+      .set('Authorization', `Bearer ${PB_TOKEN}`);
+    expect(listed.status).toBe(200);
+    expect(listed.body.keys).toHaveLength(1);
+    expect(listed.body.keys[0].name).toBe('CI');
+
+    const revoked = await request(built.app)
+      .delete(`/oauth/keys/${listed.body.keys[0].id}`)
+      .set('Authorization', `Bearer ${PB_TOKEN}`);
+    expect(revoked.status).toBe(200);
+    expect(revoked.body.revoked).toBe(true);
+
+    const after = await request(built.app)
+      .get('/oauth/keys')
+      .set('Authorization', `Bearer ${PB_TOKEN}`);
+    expect(after.body.keys[0].revokedAt).not.toBeNull();
+  });
+
+  it('authenticates an API key on the MCP endpoint', async () => {
+    const created = await request(built.app)
+      .post('/oauth/keys')
+      .set('Authorization', `Bearer ${PB_TOKEN}`)
+      .send({ name: 'Inspector', scopes: ['mcp:read'] });
+
+    const res = await request(built.app)
+      .post('/mcp')
+      .set('Authorization', `Bearer ${created.body.key}`)
+      .set('Accept', 'application/json, text/event-stream')
+      .set('MCP-Protocol-Version', '2025-11-25')
+      .set('Mcp-Method', 'tools/list')
+      .send({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/list',
+        params: {
+          _meta: {
+            'io.modelcontextprotocol/protocolVersion': '2025-11-25',
+            'io.modelcontextprotocol/clientInfo': { name: 'test', version: '1.0.0' },
+            'io.modelcontextprotocol/clientCapabilities': {},
+          },
+        },
+      });
+
+    expect(res.status).toBe(200);
+    const body = res.body?.result ? res.body : JSON.parse(res.text);
+    expect(body.result.tools.some((tool: { name: string }) => tool.name === 'stats_visitors')).toBe(true);
+  });
+
+  it('calls a read tool with an API key and returns PB data', async () => {
+    const created = await request(built.app)
+      .post('/oauth/keys')
+      .set('Authorization', `Bearer ${PB_TOKEN}`)
+      .send({ name: 'Reader', scopes: ['mcp:read'] });
+
+    const res = await request(built.app)
+      .post('/mcp')
+      .set('Authorization', `Bearer ${created.body.key}`)
+      .set('Accept', 'application/json, text/event-stream')
+      .set('MCP-Protocol-Version', '2025-11-25')
+      .set('Mcp-Method', 'tools/call')
+      .set('Mcp-Name', 'sites_list')
+      .send({
+        jsonrpc: '2.0',
+        id: 3,
+        method: 'tools/call',
+        params: {
+          name: 'sites_list',
+          arguments: {},
+          _meta: {
+            'io.modelcontextprotocol/protocolVersion': '2025-11-25',
+            'io.modelcontextprotocol/clientInfo': { name: 'test', version: '1.0.0' },
+            'io.modelcontextprotocol/clientCapabilities': {},
+          },
+        },
+      });
+
+    expect(res.status).toBe(200);
+    const body = res.body?.result ? res.body : JSON.parse(res.text);
+    expect(body.result.content[0].text).toContain('Example site');
+    expect(body.result.isError).toBeUndefined();
+
+    await request(built.app)
+      .delete(`/oauth/keys/${created.body.apiKey.id}`)
+      .set('Authorization', `Bearer ${PB_TOKEN}`);
+
+    const revoked = await request(built.app)
+      .post('/mcp')
+      .set('Authorization', `Bearer ${created.body.key}`)
+      .set('Accept', 'application/json, text/event-stream')
+      .set('MCP-Protocol-Version', '2025-11-25')
+      .set('Mcp-Method', 'tools/list')
+      .send({
+        jsonrpc: '2.0',
+        id: 4,
+        method: 'tools/list',
+        params: {
+          _meta: {
+            'io.modelcontextprotocol/protocolVersion': '2025-11-25',
+            'io.modelcontextprotocol/clientInfo': { name: 'test', version: '1.0.0' },
+            'io.modelcontextprotocol/clientCapabilities': {},
+          },
+        },
+      });
+    expect(revoked.status).toBe(401);
+  });
+
+  it('completes OAuth consent + code exchange and uses the token', async () => {
+    const client = await request(built.app)
+      .post('/oauth/register')
+      .send({
+        client_name: 'Test client',
+        redirect_uris: ['http://localhost:12345/callback'],
+        token_endpoint_auth_method: 'none',
+        grant_types: ['authorization_code', 'refresh_token'],
+      });
+    expect(client.status).toBe(201);
+
+    const { verifier, challenge } = pkce();
+    const authorize = await request(built.app).get('/oauth/authorize').query({
+      client_id: client.body.client_id,
+      redirect_uri: 'http://localhost:12345/callback',
+      response_type: 'code',
+      code_challenge: challenge,
+      code_challenge_method: 'S256',
+      scope: 'mcp:read',
+      resource: 'http://localhost:3000/mcp',
+      state: 'abc',
+    });
+    expect(authorize.status).toBe(302);
+    expect(authorize.headers.location).toContain('http://localhost:3000/mcp/consent');
+
+    const agent = request.agent(built.app);
+    const start = await agent.post('/oauth/consent/start').send({
+      pbToken: PB_TOKEN,
+      params: {
+        client_id: client.body.client_id,
+        redirect_uri: 'http://localhost:12345/callback',
+        response_type: 'code',
+        code_challenge: challenge,
+        code_challenge_method: 'S256',
+        scope: 'mcp:read',
+        resource: 'http://localhost:3000/mcp',
+        state: 'abc',
+      },
+    });
+    expect(start.status).toBe(200);
+    expect(start.body.client.name).toBe('Test client');
+
+    const confirm = await agent.post('/oauth/consent/confirm').type('form').send({
+      csrf: start.body.csrf,
+      request_id: start.body.requestId,
+    });
+    expect(confirm.status).toBe(302);
+    const location = new URL(confirm.headers.location as string);
+    expect(location.searchParams.get('state')).toBe('abc');
+    const code = location.searchParams.get('code');
+    expect(code).toBeTruthy();
+
+    const token = await request(built.app).post('/oauth/token').type('form').send({
+      grant_type: 'authorization_code',
+      client_id: client.body.client_id,
+      code,
+      code_verifier: verifier,
+      redirect_uri: 'http://localhost:12345/callback',
+      resource: 'http://localhost:3000/mcp',
+    });
+    expect(token.status).toBe(200);
+    expect(token.body.access_token).toBeTruthy();
+    expect(token.body.refresh_token).toBeTruthy();
+
+    const refreshed = await request(built.app).post('/oauth/token').type('form').send({
+      grant_type: 'refresh_token',
+      client_id: client.body.client_id,
+      refresh_token: token.body.refresh_token,
+      resource: 'http://localhost:3000/mcp',
+    });
+    expect(refreshed.status).toBe(200);
+    expect(refreshed.body.access_token).toBeTruthy();
+
+    const mcp = await request(built.app)
+      .post('/mcp')
+      .set('Authorization', `Bearer ${token.body.access_token}`)
+      .set('Accept', 'application/json, text/event-stream')
+      .set('MCP-Protocol-Version', '2025-11-25')
+      .set('Mcp-Method', 'tools/list')
+      .send({
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'tools/list',
+        params: {
+          _meta: {
+            'io.modelcontextprotocol/protocolVersion': '2025-11-25',
+            'io.modelcontextprotocol/clientInfo': { name: 'test', version: '1.0.0' },
+            'io.modelcontextprotocol/clientCapabilities': {},
+          },
+        },
+      });
+    expect(mcp.status).toBe(200);
+  });
+});

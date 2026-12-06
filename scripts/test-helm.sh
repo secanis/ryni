@@ -144,6 +144,35 @@ if [[ "$MODE" == "lint" ]]; then
     || fail "rendered nginx config missing /t/ tracking proxy"
   grep -q 'location /i/ {' "$RENDER_OUT" \
     || fail "rendered nginx config missing /i/ instance ingest proxy"
+  grep -q 'name: RYNI_MCP_ENABLED' "$RENDER_OUT" \
+    || fail "rendered frontend Deployment does not set RYNI_MCP_ENABLED"
+  grep -A1 'name: RYNI_MCP_ENABLED' "$RENDER_OUT" | grep -q '"false"' \
+    || fail "RYNI_MCP_ENABLED does not default to false"
+  if grep -q 'name: ryni-mcp' "$RENDER_OUT"; then
+    fail "MCP resources rendered while mcp.enabled=false"
+  fi
+  # Enabling the flag must deploy the sidecar and wire nginx + runtime config.
+  helm template ryni "$HELM_CHART" \
+    --set "ingress.hosts[0].host=ryni.example.com" \
+    --set "mcp.enabled=true" \
+    > "$RENDER_OUT" \
+    || fail "helm template failed with MCP enabled"
+  grep -q 'name: ryni-mcp' "$RENDER_OUT" \
+    || fail "MCP Deployment/Service/PVC not rendered when mcp.enabled=true"
+  grep -A1 'name: RYNI_MCP_ENABLED' "$RENDER_OUT" | grep -q '"true"' \
+    || fail "RYNI_MCP_ENABLED not set when mcp.enabled=true"
+  grep -A1 'name: RYNI_MCP_URL' "$RENDER_OUT" | grep -q 'https://ryni.example.com/mcp' \
+    || fail "derived RYNI_MCP_URL missing when mcp.enabled=true"
+  grep -q 'location = /mcp {' "$RENDER_OUT" \
+    || fail "rendered nginx config missing /mcp proxy"
+  grep -q 'location = /mcp/healthz {' "$RENDER_OUT" \
+    || fail "rendered nginx config missing /mcp/healthz proxy"
+  grep -q 'name: MCP_PUBLIC_URL' "$RENDER_OUT" \
+    || fail "rendered MCP Deployment does not set MCP_PUBLIC_URL"
+  grep -A1 'name: MCP_RESOURCE_URL' "$RENDER_OUT" | grep -q 'https://ryni.example.com/mcp' \
+    || fail "rendered MCP Deployment does not set MCP_RESOURCE_URL"
+  grep -q 'name: ryni-mcp' "$RENDER_OUT" \
+    || fail "rendered MCP NetworkPolicy/Secret missing"
   ok "lint + render checks passed"
   exit 0
 fi

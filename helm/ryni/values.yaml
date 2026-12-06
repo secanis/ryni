@@ -23,7 +23,7 @@ image:
   # -- Image pull policy applied to both containers.
   pullPolicy: IfNotPresent
 
-# -- ServiceAccount configuration. Both pods reference this SA; no RBAC is
+# -- ServiceAccount configuration. All pods reference this SA; no RBAC is
 # attached today, but the SA is created explicitly so future hooks (or
 # external-secrets operators) can bind roles to it.
 serviceAccount:
@@ -31,6 +31,86 @@ serviceAccount:
   create: true
   # -- ServiceAccount name. If empty, the chart uses the fullname.
   name: ""
+
+# -- MCP integration. When enabled, the chart deploys the MCP sidecar, proxies
+# `/mcp` and the OAuth endpoints through the frontend, and advertises the
+# endpoint in the superuser Settings page. The sidecar keeps its own SQLite
+# state (OAuth grants, API keys, encrypted PB tokens) on a separate PVC.
+mcp:
+  # -- Whether to deploy and advertise the MCP sidecar.
+  enabled: false
+  # -- Public MCP endpoint URL written to the frontend runtime config. Leave
+  # empty to derive `https://<first ingress host>/mcp` when ingress is enabled.
+  # Set this explicitly when ingress is disabled or when the endpoint is
+  # served from another origin.
+  url: ""
+  # -- MCP service replicas. Keep at 1: the sidecar stores OAuth/API-key state
+  # in a single SQLite database on a ReadWriteOnce volume.
+  replicaCount: 1
+  image:
+    # -- MCP sidecar image repository. The public repo is
+    # https://hub.docker.com/r/secanis/ryni-mcp (awaiting its first push).
+    repository: docker.io/secanis/ryni-mcp
+    # -- MCP sidecar image tag. Should match the RÝNI release.
+    tag: v0.1.0
+    pullPolicy: ""
+  service:
+    # -- Kubernetes service type for the MCP sidecar.
+    type: ClusterIP
+    # -- Port exposed by the MCP service (the container listens on 3000).
+    port: 3000
+  persistence:
+    # -- Whether to create a PVC for the MCP SQLite state. When false, state
+    # lives in an emptyDir and MCP clients/API keys are lost on pod restart.
+    enabled: true
+    # -- PVC size. OAuth/API-key metadata is small.
+    size: 1Gi
+    # -- Storage class name. Uses the same default as PocketBase.
+    storageClass: longhorn
+    # -- PVC access modes.
+    accessModes:
+      - ReadWriteOnce
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  # -- Basic-auth compatibility mode passed to the sidecar:
+  # `off`, `api_key`, `password`, or `both`. OAuth remains the primary flow.
+  basicAuth: api_key
+  # -- Prefix for personal API keys (e.g. `ryni_pat_...`). Change for a
+  # second product using the same sidecar.
+  keyPrefix: ryni
+  startupProbe:
+    periodSeconds: 2
+    failureThreshold: 30
+  # -- MCP state encryption/API-key secrets. EITHER supply an existing Secret
+  # with both keys, OR leave empty and the chart auto-generates one. Keep the
+  # generated Secret: changing these values invalidates stored PB tokens and
+  # API keys. The auto-generated MCP_SECRET_KEY is 32 ASCII chars (AES-256).
+  secret:
+    # -- Name of an existing Secret holding the MCP keys.
+    existingSecret: ""
+    # -- Key holding the MCP token-encryption key.
+    existingSecretKey: MCP_SECRET_KEY
+    # -- Key holding the API-key hash pepper.
+    existingSecretPepperKey: MCP_API_KEY_PEPPER
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: [ALL]
+    seccompProfile:
+      type: RuntimeDefault
 
 # -- PocketBase backend (single replica; sqlite is not HA-capable).
 pocketbase:

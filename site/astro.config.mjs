@@ -41,6 +41,7 @@ export default defineConfig({
 						{ label: 'Configuration', slug: 'docs/configuration' },
 						{ label: 'Privacy & GDPR', slug: 'docs/privacy' },
 						{ label: 'Helm', slug: 'docs/helm' },
+						{ label: 'MCP', slug: 'docs/mcp' },
 						{ label: 'SSO & backups', slug: 'docs/sso-and-backups' },
 						{ label: 'Development', slug: 'docs/development' },
 					],

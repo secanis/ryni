@@ -64,3 +64,18 @@ RÝNI has been installed in namespace {{ .Values.namespace.name | default .Relea
      kubectl delete pvc -n {{ .Values.namespace.name | default .Release.Namespace }} {{ include "ryni.pocketbase.fullname" . }}
    The next pod start re-creates an empty pb_data directory and re-creates
    the superuser from the Secret.
+{{- if .Values.mcp.enabled }}
+   To reset MCP state (logs out MCP clients, invalidates API keys):
+     kubectl delete pvc -n {{ .Values.namespace.name | default .Release.Namespace }} {{ include "ryni.mcp.fullname" . }}
+     kubectl delete secret -n {{ .Values.namespace.name | default .Release.Namespace }} {{ include "ryni.mcp.secretName" . }}
+{{- end }}
+{{- if .Values.mcp.enabled }}
+
+7. MCP:
+   - Public endpoint: {{ include "ryni.mcp.publicUrl" . | default "<not derivable; set mcp.url>" }}
+   - The MCP sidecar runs as Deployment "{{ include "ryni.mcp.fullname" . }}" and
+     keeps OAuth/API-key state in PVC "{{ include "ryni.mcp.fullname" . }}".
+   - Secret "{{ include "ryni.mcp.secretName" . }}" holds the state-encryption
+     key and API-key pepper. Keep it; rotating it invalidates MCP sessions
+     and API keys.
+{{- end }}

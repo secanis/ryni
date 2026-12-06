@@ -128,6 +128,13 @@ jobs:
             repo: secanis/ryni-frontend
             readme: docker/frontend.md
             short_description: RÝNI frontend — SolidJS SPA served by nginx-unprivileged, pairs with ryni-pocketbase.
+          - name: mcp
+            context: mcp
+            dockerfile: mcp/Dockerfile
+            registry: docker.io/secanis/ryni-mcp
+            repo: secanis/ryni-mcp
+            readme: docker/mcp.md
+            short_description: RÝNI MCP sidecar — MCP over Streamable HTTP with OAuth 2.1 and per-user API keys.
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:

@@ -75,6 +75,8 @@ site declares. See <https://ryni.secanis.ch/docs/instance-telemetry/>.
   state for self-hosted applications (one hourly ping, no cookies).
 - Per-site permissions: **viewer** (read) and **manager** (read, configure,
   share, delete); any user can create a site and becomes its manager.
+- Optional **MCP endpoint** for AI clients: read stats and telemetry, create
+  and manage sites, OAuth 2.1 and per-user API keys, no superuser access.
 - One **global admin** (PocketBase superuser): user management, OIDC/SSO,
   backups.
 - SSO via OIDC.
