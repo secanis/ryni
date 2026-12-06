@@ -17,6 +17,12 @@ FROM node:24-alpine
 
 WORKDIR /app
 
+# The node:24-alpine base image lags behind Alpine's security point releases
+# and the image is scanned by Trivy/Artifact Hub, so upgrade the OS packages at
+# build time. Done early so the layer is cached across source changes; this
+# stage runs as root until the USER 1000:1000 below.
+RUN apk upgrade --no-cache
+
 COPY --from=builder /app/dist ./dist
 
 ARG RYNI_VERSION=dev
