@@ -8,10 +8,19 @@ const PB_TOKEN = 'pb-session-token-1234567890';
 const PB_REFRESHED = 'pb-session-refreshed';
 
 function mockFetch() {
-  return vi.fn(async (input: RequestInfo | URL) => {
+  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     if (url.endsWith('/api/health')) return Response.json({ status: 'ok' });
     if (url.includes('/api/collections/users/auth-refresh')) {
+      // PocketBase reads the token from the Authorization header, so a body
+      // token would be rejected with 400. Guard the regression here.
+      const auth = new Headers(init?.headers).get('Authorization');
+      if (!auth || !auth.startsWith('pb-session-')) {
+        return Response.json(
+          { status: 400, message: 'The request requires valid record authorization token.' },
+          { status: 400 },
+        );
+      }
       return Response.json({
         token: PB_REFRESHED,
         record: { id: 'user1234567890', collectionName: 'users', email: 'user@example.com' },
