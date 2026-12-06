@@ -15,6 +15,11 @@ PocketBase OAuth2 provider.
   viewer/manager roles are granted per site).
 - Local email/password login remains available as a fallback.
 
+Signed-in users can change their local password under **Settings → Password**
+(global admins included). If an account signs in through OIDC, its password is
+managed by the identity provider — changing the local password does not affect
+SSO sign-in.
+
 ## Backups
 
 Rýni backs up the whole instance (a zip of `pb_data`) via PocketBase's

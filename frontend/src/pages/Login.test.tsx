@@ -22,6 +22,7 @@ import Login from './Login';
 
 afterEach(() => {
   document.body.innerHTML = '';
+  sessionStorage.clear();
   vi.clearAllMocks();
 });
 
@@ -71,5 +72,21 @@ describe('Login', () => {
     const host = mount();
     expect(host.querySelector('input[type="email"]')).not.toBeNull();
     expect(host.querySelector('input[type="password"]')).not.toBeNull();
+  });
+
+  it('shows a one-shot notice after an action signed the user out', async () => {
+    mock.listAuthMethods.mockResolvedValue({ oauth2: { enabled: false, providers: [] } });
+    sessionStorage.setItem('ryni.loginNotice', 'Password changed. Please sign in again.');
+
+    const host = mount();
+    await vi.waitFor(() =>
+      expect(host.textContent).toContain('Password changed. Please sign in again.'),
+    );
+    expect(sessionStorage.getItem('ryni.loginNotice')).toBeNull();
+
+    // Only shown once: a later visit to /login stays quiet.
+    const again = mount();
+    await vi.waitFor(() => expect(mock.listAuthMethods).toHaveBeenCalled());
+    expect(again.textContent).not.toContain('Password changed. Please sign in again.');
   });
 });

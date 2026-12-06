@@ -1,6 +1,7 @@
 import { createSignal } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
+import { MIN_PASSWORD_LENGTH } from '~/utils/password';
 
 // Fallback first-superuser creation. The primary path is the env-var
 // bootstrap (PB_SUPERUSER_EMAIL / PB_SUPERUSER_PASSWORD in entrypoint.sh);
@@ -65,7 +66,7 @@ export default function Setup() {
             id="password"
             type="password"
             autocomplete="new-password"
-            minLength={8}
+            minLength={MIN_PASSWORD_LENGTH}
             value={password()}
             onInput={(e) => setPassword(e.currentTarget.value)}
             class="w-full border border-border rounded-radius-sm px-3 py-2 bg-surface dark:bg-surface-2"
