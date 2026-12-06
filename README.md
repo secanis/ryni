@@ -79,6 +79,8 @@ site declares. See <https://ryni.secanis.ch/docs/instance-telemetry/>.
   and manage sites, OAuth 2.1 and per-user API keys, no superuser access.
 - One **global admin** (PocketBase superuser): user management, OIDC/SSO,
   backups.
+- Self-service password changes under Settings → Password, for users and the
+  global admin alike.
 - SSO via OIDC.
 - Scheduled + manual backups.
 - No cookies, no raw IP storage, honors Do Not Track.
