@@ -2,12 +2,14 @@ import { createSignal, onMount, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { auth } from '~/stores/auth';
 import { pb } from '~/services/pocketbase';
+import { takeLoginNotice } from '~/utils/loginNotice';
 
 export default function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = createSignal('');
   const [password, setPassword] = createSignal('');
   const [ssoName, setSsoName] = createSignal<string | null>(null);
+  const [notice, setNotice] = createSignal('');
   const [error, setError] = createSignal('');
   const [busy, setBusy] = createSignal(false);
 
@@ -22,6 +24,7 @@ export default function Login() {
   // SSO discovery is best-effort: the local email/password login must keep
   // working even when the auth-methods endpoint is unreachable.
   onMount(async () => {
+    setNotice(takeLoginNotice());
     try {
       const methods = await pb.collection('users').listAuthMethods();
       if (!methods.oauth2?.enabled) return;
@@ -62,6 +65,11 @@ export default function Login() {
   return (
     <div class="min-h-screen flex items-center justify-center bg-bg">
       <div class="w-full max-w-sm p-8 bg-surface rounded-radius-card shadow space-y-4">
+        <Show when={notice()}>
+          <p class="text-accent text-sm" role="status">
+            {notice()}
+          </p>
+        </Show>
         <form onSubmit={onSubmit} class="space-y-4">
           <h1 class="text-2xl font-semibold">RÝNI</h1>
           <div>

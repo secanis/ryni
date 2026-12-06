@@ -6,6 +6,7 @@ const mock = vi.hoisted(() => ({
   collection: vi.fn(),
   update: vi.fn(),
   authWithPassword: vi.fn(),
+  signOut: vi.fn(),
 }));
 
 vi.mock('~/services/pocketbase', () => ({
@@ -15,9 +16,15 @@ vi.mock('~/services/pocketbase', () => ({
   },
 }));
 
+vi.mock('~/stores/auth', () => ({
+  auth: { signOut: mock.signOut },
+}));
+
 import ChangePasswordPanel from './ChangePasswordPanel';
+import { takeLoginNotice } from '~/utils/loginNotice';
 
 beforeEach(() => {
+  sessionStorage.clear();
   mock.collection.mockReturnValue({
     update: mock.update,
     authWithPassword: mock.authWithPassword,
@@ -26,6 +33,7 @@ beforeEach(() => {
 
 afterEach(() => {
   document.body.innerHTML = '';
+  sessionStorage.clear();
   vi.clearAllMocks();
 });
 
@@ -54,8 +62,9 @@ function submit(host: HTMLElement) {
 }
 
 describe('ChangePasswordPanel', () => {
-  it('changes the password of a regular user through the users collection', async () => {
+  it('changes the password of a regular user and refreshes the session', async () => {
     mock.update.mockResolvedValue({});
+    mock.authWithPassword.mockResolvedValue({});
     const host = mount('users');
 
     fill(host, 'old-password', 'new-password');
@@ -64,12 +73,17 @@ describe('ChangePasswordPanel', () => {
     await vi.waitFor(() => expect(host.textContent).toContain('Password changed.'));
     expect(mock.collection).toHaveBeenCalledWith('users');
     expect(mock.collection).not.toHaveBeenCalledWith('_superusers');
-    expect(mock.authWithPassword).not.toHaveBeenCalled();
     expect(mock.update).toHaveBeenCalledWith('user-1', {
       oldPassword: 'old-password',
       password: 'new-password',
       passwordConfirm: 'new-password',
     });
+    // PB invalidates the old token on a password change, so the panel signs in
+    // again with the new password to keep the user signed in.
+    expect(mock.authWithPassword).toHaveBeenCalledTimes(1);
+    expect(mock.authWithPassword).toHaveBeenCalledWith('user@example.com', 'new-password');
+    expect(mock.signOut).not.toHaveBeenCalled();
+    expect(takeLoginNotice()).toBe('');
 
     // The form is cleared so the passwords do not linger in the inputs.
     expect((host.querySelector('#current-password') as HTMLInputElement).value).toBe('');
@@ -121,9 +135,10 @@ describe('ChangePasswordPanel', () => {
 
     await vi.waitFor(() => expect(host.textContent).toContain('Current password is incorrect.'));
     expect(host.textContent).not.toContain('Password changed.');
+    expect(mock.authWithPassword).not.toHaveBeenCalled();
   });
 
-  it('updates a superuser through the _superusers collection after verifying the current password', async () => {
+  it('updates a superuser through _superusers, verifying the old and refreshing with the new password', async () => {
     mock.update.mockResolvedValue({});
     mock.authWithPassword.mockResolvedValue({});
     const host = mount('_superusers');
@@ -132,14 +147,16 @@ describe('ChangePasswordPanel', () => {
     submit(host);
 
     await vi.waitFor(() => expect(host.textContent).toContain('Password changed.'));
-    expect(mock.authWithPassword).toHaveBeenCalledWith('user@example.com', 'old-password');
     expect(mock.collection).toHaveBeenCalledWith('_superusers');
     expect(mock.collection).not.toHaveBeenCalledWith('users');
+    expect(mock.authWithPassword).toHaveBeenNthCalledWith(1, 'user@example.com', 'old-password');
+    expect(mock.authWithPassword).toHaveBeenNthCalledWith(2, 'user@example.com', 'new-password');
     expect(mock.update).toHaveBeenCalledWith('user-1', {
       oldPassword: 'old-password',
       password: 'new-password',
       passwordConfirm: 'new-password',
     });
+    expect(mock.signOut).not.toHaveBeenCalled();
   });
 
   it('does not update a superuser when the current password is wrong', async () => {
@@ -156,5 +173,26 @@ describe('ChangePasswordPanel', () => {
 
     await vi.waitFor(() => expect(host.textContent).toContain('Current password is incorrect.'));
     expect(mock.update).not.toHaveBeenCalled();
+  });
+
+  it('signs the user out with a login notice when the session cannot be refreshed (MFA pending)', async () => {
+    mock.update.mockResolvedValue({});
+    mock.authWithPassword.mockRejectedValue(
+      new ClientResponseError({
+        status: 401,
+        response: { message: 'MFA required.', mfaId: 'mfa-1' },
+      }),
+    );
+    const host = mount('users');
+
+    fill(host, 'old-password', 'new-password');
+    submit(host);
+
+    await vi.waitFor(() => expect(mock.signOut).toHaveBeenCalledTimes(1));
+    expect(takeLoginNotice()).toBe('Password changed. Please sign in again.');
+    // The password change itself succeeded — no error, and no claim that the
+    // session is still usable.
+    expect(host.textContent).not.toContain('Password changed.');
+    expect(host.textContent).not.toContain('Failed to change password');
   });
 });

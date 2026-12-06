@@ -1,8 +1,10 @@
 import { createSignal, Show } from 'solid-js';
 import { ClientResponseError } from 'pocketbase';
 import { KeyRound } from 'lucide-solid';
+import { auth } from '~/stores/auth';
 import { pb } from '~/services/pocketbase';
 import { MIN_PASSWORD_LENGTH } from '~/utils/password';
+import { setLoginNotice } from '~/utils/loginNotice';
 import { pbErrorMessage } from '~/utils/pbError';
 
 type AuthCollection = 'users' | '_superusers';
@@ -29,18 +31,28 @@ function changeErrorMessage(err: unknown): string {
   return pbErrorMessage(err, 'Failed to change password');
 }
 
-// PocketBase requires the current password (`oldPassword`) when an auth
-// record changes its own password. Superusers are the exception: PB grants
-// them "manage access" on their own record and skips that check, so their
-// current password is verified with an explicit re-auth first. `mfaId` means
-// the password itself was accepted and only a second factor is pending — the
-// change may continue with the existing session.
-async function verifySuperuserPassword(email: string, password: string): Promise<void> {
+// PocketBase rotates the record's token key whenever the password changes, so
+// the token in `pb.authStore` dies with the update. This signs the account in
+// again (with the new password) to return a fresh token and keep the user
+// signed in.
+//
+// Returns `false` when the password was accepted but PocketBase requires a
+// second factor before issuing a token (MFA-enabled collection). The same call
+// doubles as the superuser old-password check: PB grants superusers "manage
+// access" on their own record and skips the `oldPassword` validation, so their
+// current password has to be verified explicitly before the update.
+async function authenticate(
+  collection: AuthCollection,
+  email: string,
+  password: string,
+): Promise<boolean> {
   try {
-    await pb.collection('_superusers').authWithPassword(email, password);
+    await pb.collection(collection).authWithPassword(email, password);
+    return true;
   } catch (err) {
     const mfaId = err instanceof ClientResponseError ? err.response?.mfaId : undefined;
-    if (!mfaId) throw err;
+    if (mfaId) return false;
+    throw err;
   }
 }
 
@@ -87,7 +99,10 @@ export default function ChangePasswordPanel(props: Props) {
       const current = currentPassword();
       const next = newPassword();
       if (props.collection === '_superusers') {
-        await verifySuperuserPassword(record.email, current);
+        // Verified, not signed in: PB does not check `oldPassword` for
+        // superusers updating their own record. An MFA-enabled account still
+        // has its (still valid) session here, so the result does not matter.
+        await authenticate('_superusers', record.email, current);
       }
       await pb.collection(props.collection).update(record.id, {
         oldPassword: current,
@@ -97,7 +112,26 @@ export default function ChangePasswordPanel(props: Props) {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setMessage('Password changed.');
+
+      // The old token is dead at this point. Try to swap in a fresh one; if
+      // that is impossible (network failure, or an MFA-enabled account that
+      // needs a second factor) the password still DID change, so end in a
+      // clean signed-out state instead of a misleading error.
+      let signedIn = false;
+      try {
+        signedIn = await authenticate(props.collection, record.email, next);
+      } catch {
+        signedIn = false;
+      }
+
+      if (signedIn) {
+        setMessage('Password changed.');
+      } else {
+        setLoginNotice('Password changed. Please sign in again.');
+        // The auth store change makes RequireAuth route to /login; no manual
+        // redirect needed here.
+        auth.signOut();
+      }
     } catch (err) {
       setError(changeErrorMessage(err));
     } finally {
