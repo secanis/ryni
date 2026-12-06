@@ -267,7 +267,7 @@
             },
             "existingSecretPepperKey": {
               "type": "string",
-              "description": "Key inside `existingSecret` holding the API-key HMAC pepper.",
+              "description": "Key inside `existingSecret` holding the API-key hash pepper.",
               "default": "MCP_API_KEY_PEPPER"
             }
           }

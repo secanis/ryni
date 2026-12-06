@@ -127,7 +127,7 @@ Scopes:
 For scripts and clients without OAuth. Create them under **Settings → API
 keys** (available to every signed-in user). Keys are per user, revocable,
 scoped, optionally restricted to selected sites, and can expire. They are
-stored as a lookup prefix plus HMAC hash; the full key is shown once. The same
+stored as a lookup prefix plus a peppered scrypt hash; the full key is shown once. The same
 key can be sent as `Authorization: Bearer` or as the password in HTTP Basic
 auth. Keys inherit your current site permissions and cannot exceed them.
 

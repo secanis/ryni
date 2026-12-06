@@ -95,7 +95,7 @@ mcp:
     existingSecret: ""
     # -- Key holding the MCP token-encryption key.
     existingSecretKey: MCP_SECRET_KEY
-    # -- Key holding the API-key HMAC pepper.
+    # -- Key holding the API-key hash pepper.
     existingSecretPepperKey: MCP_API_KEY_PEPPER
   podSecurityContext:
     runAsNonRoot: true

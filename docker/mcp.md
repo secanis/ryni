@@ -10,7 +10,7 @@ PocketBase; the sidecar talks to PocketBase on behalf of the signed-in user.
 
 - MCP over Streamable HTTP at `/mcp`
 - OAuth 2.1 (authorization code + PKCE) with protected-resource metadata
-- Per-user API keys (HMAC-peppered, revocable)
+- Per-user API keys (scrypt-peppered, revocable)
 - SQLite state: OAuth grants, API keys, encrypted PocketBase tokens
 - **No PocketBase superuser credentials** are needed or accepted
 
@@ -41,7 +41,7 @@ docker run -p 3000:3000 \
 | `PB_INTERNAL_URL` | Internal PocketBase base URL |
 | `MCP_DB_PATH` | SQLite path; default `/data/mcp.db` |
 | `MCP_SECRET_KEY` | 32 ASCII chars (AES-256) encrypting stored PB tokens |
-| `MCP_API_KEY_PEPPER` | HMAC pepper for API-key hashes |
+| `MCP_API_KEY_PEPPER` | scrypt pepper for API-key hashes |
 | `MCP_ALLOWED_ORIGINS` | Origin allowlist for `/mcp` (comma-separated; defaults to the public origin) |
 | `MCP_BASIC_AUTH` | Compatibility mode: `off`, `api_key`, `password`, `both` |
 | `MCP_KEY_PREFIX` | API-key prefix (default `ryni`, e.g. `ryni_pat_...`) |

@@ -133,9 +133,24 @@ export function buildApp(config: Config = loadConfig(), dbPath = config.dbPath):
     }),
   );
 
-  app.post('/oauth/consent/start', consent.start);
-  app.post('/oauth/consent/confirm', consent.confirm);
-  app.post('/oauth/consent/deny', consent.deny);
+  const consentRateLimit = rateLimit({
+    windowMs: 15 * 60_000,
+    limit: 100,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'too_many_requests', message: 'consent rate limit exceeded' },
+  });
+  const keyRateLimit = rateLimit({
+    windowMs: 60_000,
+    limit: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'too_many_requests', message: 'API key request rate limit exceeded' },
+  });
+
+  app.post('/oauth/consent/start', consentRateLimit, consent.start);
+  app.post('/oauth/consent/confirm', consentRateLimit, consent.confirm);
+  app.post('/oauth/consent/deny', consentRateLimit, consent.deny);
 
   const requirePbUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -154,12 +169,12 @@ export function buildApp(config: Config = loadConfig(), dbPath = config.dbPath):
     expiresInDays: z.number().int().min(0).max(3650).optional().nullable(),
   });
 
-  app.get('/oauth/keys', requirePbUser, (req, res) => {
+  app.get('/oauth/keys', keyRateLimit, requirePbUser, (req, res) => {
     const userId = (req as any).pbUser.userId as string;
     res.json({ keys: apiKeys.list(userId) });
   });
 
-  app.post('/oauth/keys', requirePbUser, (req, res) => {
+  app.post('/oauth/keys', keyRateLimit, requirePbUser, (req, res) => {
     const parsed = keyInput.safeParse(req.body);
     if (!parsed.success) {
       jsonError(res, 400, 'invalid API key request');
@@ -175,7 +190,7 @@ export function buildApp(config: Config = loadConfig(), dbPath = config.dbPath):
     res.status(201).json({ key: created.key, apiKey: created.record });
   });
 
-  app.delete('/oauth/keys/:id', requirePbUser, (req, res) => {
+  app.delete('/oauth/keys/:id', keyRateLimit, requirePbUser, (req, res) => {
     const userId = (req as any).pbUser.userId as string;
     const revoked = apiKeys.revoke(userId, String(req.params.id));
     res.json({ revoked });

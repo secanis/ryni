@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { Database } from './db.js';
-import { hmac, safeEqual } from './crypto.js';
+import { hashApiKey, safeEqual } from './crypto.js';
 import { AuthError } from './errors.js';
 
 export interface ApiKeyRecord {
@@ -98,7 +98,7 @@ export class ApiKeyService {
         input.name,
         displayPrefix,
         keyId,
-        hmac(secret, this.pepper),
+        hashApiKey(secret, this.pepper),
         JSON.stringify(input.scopes),
         input.siteIds && input.siteIds.length ? JSON.stringify(input.siteIds) : null,
         now.toISOString(),
@@ -146,7 +146,7 @@ export class ApiKeyService {
     const row = this.db.prepare('SELECT * FROM api_keys WHERE key_id = ?').get(keyId) as Row | undefined;
     if (!row || row.revoked_at) throw new AuthError('invalid API key');
     if (row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) throw new AuthError('API key expired');
-    if (!safeEqual(row.hash, hmac(secret, this.pepper))) throw new AuthError('invalid API key');
+    if (!safeEqual(row.hash, hashApiKey(secret, this.pepper))) throw new AuthError('invalid API key');
 
     const now = new Date();
     if (!row.last_used_at || now.getTime() - new Date(row.last_used_at).getTime() > 60_000) {

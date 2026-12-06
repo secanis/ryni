@@ -2,8 +2,8 @@ import {
   createCipheriv,
   createDecipheriv,
   createHash,
-  createHmac,
   randomBytes,
+  scryptSync,
   timingSafeEqual,
 } from 'node:crypto';
 
@@ -15,8 +15,10 @@ export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('base64url');
 }
 
-export function hmac(secret: string, pepper: string): string {
-  return createHmac('sha256', pepper).update(secret).digest('base64url');
+// API keys are already 256-bit random values. scrypt adds cost if the SQLite
+// database leaks, without making per-request verification unreasonable.
+export function hashApiKey(secret: string, pepper: string): string {
+  return scryptSync(secret, pepper, 32, { N: 16_384, r: 8, p: 1 }).toString('base64url');
 }
 
 export function safeEqual(a: string, b: string): boolean {
