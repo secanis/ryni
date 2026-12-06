@@ -1,6 +1,10 @@
 # Stage 1: download + verify the PocketBase binary.
 FROM docker.io/alpine:3.24 AS download
 
+# The release binary embeds its own Go dependencies (golang.org/x/crypto,
+# golang.org/x/net, ...). Trivy/Artifact Hub reports Go module CVEs found there;
+# this Dockerfile cannot patch them, only a newer upstream release can, so the
+# fix is to bump PB_VERSION once upstream ships the corrected modules.
 ARG PB_VERSION=0.40.6
 ARG TARGETARCH=amd64
 ARG TARGETVARIANT=
@@ -30,7 +34,13 @@ RUN set -eu; \
 # Stage 2: runtime image.
 FROM docker.io/alpine:3.24
 
-RUN apk add --no-cache ca-certificates \
+# The base image lags behind Alpine's security point releases, and Artifact
+# Hub/Trivy scans the published image (high CVEs in busybox, ssl_client,
+# libssl3 and libcrypto3). Upgrade the OS packages at build time so the image
+# always ships the patched versions. This stage is still root here; USER
+# pocketbase comes later.
+RUN apk upgrade --no-cache \
+    && apk add --no-cache ca-certificates \
     && adduser -D -u 1000 -s /bin/sh pocketbase
 
 WORKDIR /app
