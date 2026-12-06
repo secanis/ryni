@@ -5,7 +5,11 @@
 
 const ALPHABET = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-export { ALPHABET };
+// PocketBase's default minimum for auth collections. Kept here so the setup
+// page and the change-password form enforce the same rule.
+const MIN_PASSWORD_LENGTH = 8;
+
+export { ALPHABET, MIN_PASSWORD_LENGTH };
 
 // Largest multiple of ALPHABET.length below 2^32. Values at or above this
 // are rejected so that `% ALPHABET.length` is unbiased (2^32 is not divisible

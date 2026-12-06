@@ -1,11 +1,12 @@
 import { createSignal, For, Show } from 'solid-js';
 import { auth } from '~/stores/auth';
 import ApiKeysPanel from '~/components/settings/ApiKeysPanel';
+import ChangePasswordPanel from '~/components/settings/ChangePasswordPanel';
 import OidcForm from '~/components/settings/OidcForm';
 import BackupPanel from '~/components/settings/BackupPanel';
 import McpPanel from '~/components/settings/McpPanel';
 
-type Tab = 'apiKeys' | 'oidc' | 'backup';
+type Tab = 'apiKeys' | 'password' | 'oidc' | 'backup';
 
 export default function Settings() {
   const [tab, setTab] = createSignal<Tab>(auth.isSuperuser() ? 'oidc' : 'apiKeys');
@@ -16,8 +17,12 @@ export default function Settings() {
           { id: 'oidc', label: 'OIDC / SSO' },
           { id: 'backup', label: 'Backup / Restore' },
           { id: 'apiKeys', label: 'API keys' },
+          { id: 'password', label: 'Password' },
         ]
-      : [{ id: 'apiKeys', label: 'API keys' }];
+      : [
+          { id: 'apiKeys', label: 'API keys' },
+          { id: 'password', label: 'Password' },
+        ];
 
   return (
     <div class="space-y-6 max-w-2xl">
@@ -53,6 +58,9 @@ export default function Settings() {
       </Show>
       <Show when={tab() === 'apiKeys'}>
         <ApiKeysPanel />
+      </Show>
+      <Show when={tab() === 'password'}>
+        <ChangePasswordPanel collection={auth.isSuperuser() ? '_superusers' : 'users'} />
       </Show>
     </div>
   );
