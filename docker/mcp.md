@@ -32,6 +32,21 @@ docker run -p 3000:3000 \
   docker.io/secanis/ryni-mcp:v0.1.0
 ```
 
+### Docker Compose
+
+The repository's `docker-compose.yml` runs the sidecar as the `mcp` service and
+routes `/mcp`, `/oauth/*` and the OAuth discovery documents through the frontend
+container, so everything stays same-origin. Set `MCP_SECRET_KEY` and
+`MCP_API_KEY_PEPPER` in `.env`, then:
+
+```bash
+docker compose up -d
+```
+
+`RYNI_MCP_ENABLED=false` leaves the sidecar unrouted. If the `mcp` container is
+recreated on its own, restart `frontend` too: nginx resolves the upstream once
+at startup.
+
 ## Environment
 
 | Variable | Purpose |

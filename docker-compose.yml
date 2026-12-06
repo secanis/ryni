@@ -7,7 +7,7 @@ services:
             # Bound to loopback only — the frontend proxies /api/ and /t/ to
             # PocketBase over the compose network. Keep it loopback (or remove
             # it); never publish 0.0.0.0 on an exposed host.
-            - '127.0.0.1:8090:8090'
+            - '127.0.0.1:${PB_HOST_PORT:-8090}:8090'
         volumes:
             - pb_data:/app/pb_data
             - ./pocketbase/pb_hooks:/app/pb_hooks
@@ -24,23 +24,48 @@ services:
             timeout: 5s
             retries: 3
 
+    mcp:
+        build:
+            context: ./mcp
+            dockerfile: Dockerfile
+        environment:
+            # Public origin the browser and MCP clients see (the frontend).
+            - MCP_PUBLIC_URL=${MCP_PUBLIC_URL:-http://localhost:3000}
+            - PB_INTERNAL_URL=http://pocketbase:8090
+            - MCP_SECRET_KEY=${MCP_SECRET_KEY:-}
+            - MCP_API_KEY_PEPPER=${MCP_API_KEY_PEPPER:-}
+            - MCP_BASIC_AUTH=${MCP_BASIC_AUTH:-api_key}
+            # nginx sits in front and forwards X-Forwarded-For.
+            - MCP_TRUST_PROXY=${MCP_TRUST_PROXY:-1}
+        volumes:
+            - mcp_data:/data
+        depends_on:
+            pocketbase:
+                condition: service_healthy
+        restart: unless-stopped
+
     frontend:
         build:
             context: ./frontend
             dockerfile: Dockerfile
         ports:
-            - '3000:8080'
+            - '${FRONTEND_PORT:-3000}:8080'
         environment:
-            # Helm deploys the MCP sidecar and derives this automatically. In
-            # plain Compose, point these at a separately deployed MCP service.
-            - RYNI_MCP_ENABLED=${RYNI_MCP_ENABLED:-false}
-            - RYNI_MCP_URL=${RYNI_MCP_URL:-}
+            # nginx emits the /mcp, /oauth/* and /.well-known/* routes only
+            # when this is true; without a sidecar the SPA is unchanged.
+            - RYNI_MCP_ENABLED=${RYNI_MCP_ENABLED:-true}
+            - RYNI_MCP_URL=${RYNI_MCP_URL:-http://localhost:3000/mcp}
+            # nginx upstream for the generated MCP routes.
+            - MCP_HOST=mcp
+            - MCP_PORT=3000
         depends_on:
             - pocketbase
+            - mcp
         restart: unless-stopped
 
 volumes:
     pb_data:
+    mcp_data:
 
 networks:
     default:

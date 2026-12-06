@@ -20,14 +20,21 @@ Two integration variants, both driven by the same client script:
 
 ```bash
 cp .env.example .env
-# Edit .env to set PB_SECRET (32 chars: `openssl rand -hex 16`) and
-# PB_SUPERUSER_EMAIL / PB_SUPERUSER_PASSWORD.
+# Edit .env to set PB_SECRET (32 chars: `openssl rand -hex 16`),
+# PB_SUPERUSER_EMAIL / PB_SUPERUSER_PASSWORD, and for the MCP sidecar
+# MCP_SECRET_KEY (32 chars) plus MCP_API_KEY_PEPPER (`openssl rand -hex 32`).
+# Set RYNI_MCP_ENABLED=false to run the dashboard without MCP.
 
 docker compose up -d
 
 # Dashboard:  http://localhost:3000
+# MCP:        http://localhost:3000/mcp
 # Sign in with PB_SUPERUSER_EMAIL / PB_SUPERUSER_PASSWORD (the global admin).
 ```
+
+Ports can be moved with `FRONTEND_PORT` / `PB_HOST_PORT` in `.env`; keep
+`MCP_PUBLIC_URL` and `RYNI_MCP_URL` in sync with `FRONTEND_PORT`, because OAuth
+tokens are bound to the public origin.
 
 ## Tracking a website
 
