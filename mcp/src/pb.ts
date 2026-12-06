@@ -33,8 +33,15 @@ export class PbClient {
     }
   }
 
-  async authRefresh(token: string, aad?: string): Promise<PbAuthResponse> {
-    return this.authRequest('/api/collections/users/auth-refresh', { token });
+  // PocketBase's auth-refresh reads the token from the Authorization header,
+  // not from the JSON body.
+  async authRefresh(token: string): Promise<PbAuthResponse> {
+    const res = await fetch(`${this.baseUrl}/api/collections/users/auth-refresh`, {
+      method: 'POST',
+      headers: { Authorization: token },
+      signal: AbortSignal.timeout(15000),
+    });
+    return this.parse<PbAuthResponse>(res);
   }
 
   async authWithPassword(identity: string, password: string): Promise<PbAuthResponse> {
