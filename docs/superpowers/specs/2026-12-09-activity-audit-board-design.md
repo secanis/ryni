@@ -170,9 +170,11 @@ allow-list-excluded.
   does not cover it. Instead, `lib/oidc.js` writes the event itself after a
   successful save, storing **changed key names only** (never values;
   never `clientSecret`). The hook is kept out of this path.
-- A `onSettingsUpdateRequest` handler is still registered, storing changed
-  **top-level setting key names only**, for operators who change PB
-  settings through the raw API/admin UI. It never stores values.
+- A `onSettingsUpdateRequest` handler is still registered for operators who
+  change PocketBase settings through the raw API/admin UI. It writes a
+  single `settings` change marker and never reads or stores any setting
+  values (some contain secrets). It is best-effort and wrapped so it can
+  never fail the settings save.
 
 **3. MCP read-tool usage** (`mcp.<tool>`):
 
