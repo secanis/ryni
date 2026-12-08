@@ -129,9 +129,14 @@ MCP, because MCP uses the collection API with the user's token):
   `user.created`.
 - `onRecordUpdateRequest` → snapshot `e.record.original()` before
   `e.next()`, write `site.updated` / `user.updated` with a field diff
-  after `e.next()`.
+  after `e.next()`. If the diff is empty **and** no password flag is
+  present, write nothing. A password change (no diffable field) writes
+  `user.password_changed` with no values, so it stays traceable without
+  leaking anything.
 - `onRecordDeleteRequest` → snapshot the record before `e.next()`, write
-  `site.deleted` / `user.deleted` after.
+  `site.deleted` / `user.deleted` after. The delete event's `site` is empty
+  (the referenced row no longer exists; a relation would fail validation),
+  so it is visible to the actor and admins only — see visibility note.
 
 Source is read from the `X-Ryni-Source` request header the MCP sets
 (`mcp`), defaulting to `dashboard`. The MCP also sends `X-Ryni-Tool` so
@@ -153,21 +158,34 @@ allow-list-excluded.
 **2. Explicit emissions:**
 
 - **API keys** (`apikey.created`, `apikey.revoked`) exist only in the MCP
-  sqlite store, so the MCP service posts them after success.
+  sqlite store, so the MCP service posts them after success. They are
+  minted/revoked from the dashboard `ApiKeysPanel`, so `source` is
+  `dashboard` (source means *the entry point the human used*, not which
+  service wrote the row).
 - **Backups** (`backup.created`) — the frontend `BackupPanel` posts after a
   successful create; scheduled/system backups are not logged in v1.
-- **Settings/OIDC** (`settings.updated`) — `onSettingsUpdateRequest`
-  writes the event after `e.next()`, storing **changed key names only**
-  (never values, which can include secrets).
+- **OIDC / settings** (`settings.updated`) — the dashboard OIDC form calls
+  the custom `POST /api/ryni/oidc` route, which saves the provider on the
+  **`users` collection**, not PocketBase settings. So `onSettingsUpdateRequest`
+  does not cover it. Instead, `lib/oidc.js` writes the event itself after a
+  successful save, storing **changed key names only** (never values;
+  never `clientSecret`). The hook is kept out of this path.
+- A `onSettingsUpdateRequest` handler is still registered, storing changed
+  **top-level setting key names only**, for operators who change PB
+  settings through the raw API/admin UI. It never stores values.
 
 **3. MCP read-tool usage** (`mcp.<tool>`):
 
 A small `run()` change in `mcp/src/tools.ts` posts an event for the
 read-only tools (`sites_list`, `sites_get`, `stats_visitors`,
-`visitors_current`, `instance_stats`, `instances_list`, `instance_get`),
-with `source: "mcp"` and `metadata: { tool, duration_ms }`. Write tools do
-not post here: their `site.*` event already comes from the PB hook, which
-avoids duplicates.
+`stats_live`, `telemetry_stats`, `telemetry_instances`,
+`telemetry_instance`), with `source: "mcp"` and
+`metadata: { tool, duration_ms }`. When the tool takes a single
+`site_id` (everything except `sites_list`), the event carries that
+**site**, so the site's managers/viewers see MCP usage on their site; the
+route still enforces the `lib/access.js` check. `sites_list` spans sites
+and stays actor/admin-only. Write tools do not post here: their `site.*`
+event already comes from the PB hook, which avoids duplicates.
 
 ### Writing events
 
@@ -193,17 +211,34 @@ listRule / viewRule:
   @request.auth.id != '' &&
   (
     actor_id = @request.auth.id ||
-    (site != "" && (site.managers ~ @request.auth.id || site.viewers ~ @request.auth.id))
+    (site != "" && (
+      site.created_by = @request.auth.id ||
+      site.managers ~ @request.auth.id ||
+      site.viewers ~ @request.auth.id
+    ))
   )
 createRule: null
 updateRule: null   // immutable
 deleteRule: null   // retention cron runs via $app
 ```
 
-Superusers bypass rules → see all. This mirrors the existing `sites`
-rules (`managers ~ @request.auth.id`), traversed through the `site`
-relation. The plan must include an integration test proving a non-member
-cannot list another site's events, and a member can.
+This mirrors the existing `sites` rules exactly, including `created_by`
+(a creator who was never added to `managers` still sees their site's feed,
+matching `lib/access.js#siteRole`). Superusers bypass rules → see all.
+
+**Visibility is derived from *current* membership.** Consequences, all
+accepted and to be tested as expected behaviour:
+
+- adding a viewer/manager retrospectively exposes the site's past events
+  to them (they can already read the site's full stats history, so this is
+  not a new leak);
+- removing a member hides the site's events from them;
+- `site.deleted` events have no `site` relation and are visible to the
+  actor and admins only;
+- `sites_list` MCP events span multiple sites, so they carry no `site` and
+  are actor/admin-only too.
+
+No membership snapshot is stored on events in v1.
 
 ### Retention
 
@@ -239,7 +274,9 @@ chart. No UI for retention in v1.
 - Write tools pass `X-Ryni-Tool: <tool>` so the PB hook can enrich the
   change event.
 - `run()` posts read-tool events to `POST /api/ryni/activity`.
-- API-key routes post `apikey.created` / `apikey.revoked` events.
+- API-key routes post `apikey.created` / `apikey.revoked` events with
+  `source: "dashboard"` (the human used the dashboard, even though the MCP
+  service persists the key).
 
 ### Docs
 
@@ -263,15 +300,19 @@ chart. No UI for retention in v1.
     rejected (rules null);
   - `/api/ryni/activity`: unauthenticated rejected; actor cannot be
     spoofed; site access enforced; action allow-list enforced;
-  - settings update stores changed **keys** only;
+  - OIDC save writes `settings.updated` with changed **key names** only
+    (no `clientSecret`);
+  - password change writes `user.password_changed` with no values; a no-op
+    update writes nothing;
   - retention cron deletes only old rows.
 - **MCP tests:** header set on PB requests; read tool posts exactly one
   event; write tool does not post `mcp.*` (only the PB-side `site.*`);
-  API-key create/revoke posts.
+  API-key create/revoke posts with `source: dashboard`.
 - **Frontend tests:** page renders rows and diff, filters, empty state,
   relative time; admin sees actor filter; non-admin doesn't.
-- **E2E (if in scope):** one Playwright flow: edit a site via MCP, see it
-  on the Activity page.
+- **E2E:** out of scope for this iteration — the repo has no Playwright
+  setup, and adding one (MCP-in-the-loop harness + CI job) is its own
+  project. Cover the same ground with the PB/MCP/frontend test suites.
 
 ## What's left to the builder
 
