@@ -116,6 +116,68 @@ function writeEvent(app, ev) {
     }
 }
 
+// Actions a client may report through `POST /api/ryni/activity`.
+//
+// Only actions whose source of truth is the caller: API keys, backups and
+// settings. `site.*` and `user.*` are captured by the record request hooks in
+// activity.pb.js, so accepting them here would let a client forge rows that
+// the hooks already own — they are deliberately NOT allowed. Any `mcp.<tool>`
+// action is accepted, because only the MCP service knows it ran a tool.
+// Null-prototype map: a plain object would answer truthy for inherited keys
+// such as `toString`/`constructor`, letting those slip past the allow-list.
+var ACTIONS = Object.create(null);
+ACTIONS['apikey.created'] = true;
+ACTIONS['apikey.revoked'] = true;
+ACTIONS['backup.created'] = true;
+ACTIONS['settings.updated'] = true;
+
+// POST /api/ryni/activity — any authenticated user.
+//
+// Body: { action, source?, site?, site_label?, target_id?, target_label?,
+//         changes?, metadata? }. The actor always comes from the auth record;
+// a body `actor_id`/`actor_label` is ignored.
+function handler(e) {
+    var http = require(`${__hooks}/lib/http.js`);
+    var access = require(`${__hooks}/lib/access.js`);
+    var body = {};
+    try {
+        body = JSON.parse(readerToString(e.request.body, 64 * 1024) || '{}') || {};
+    } catch (_) {
+        body = {};
+    }
+    var action = String(body.action || '');
+    if (!action || (!ACTIONS[action] && action.indexOf('mcp.') !== 0)) {
+        return http.replyError(e, 400, 'unknown action');
+    }
+    var src = body.source === 'mcp' || body.source === 'dashboard' ? body.source : 'dashboard';
+    if (body.site) {
+        var check = access.authorizeSite(e.app, e, String(body.site));
+        if (check.error) return http.replyError(e, check.error.status, check.error.message);
+    }
+    var a = actor(e);
+    var rec = writeEvent(e.app, {
+        actor_id: a.id,
+        actor_label: a.label,
+        source: src,
+        action: action,
+        site: body.site ? String(body.site) : '',
+        site_label: text(body.site_label, 200),
+        target_id: text(body.target_id, 100),
+        target_label: text(body.target_label, 200),
+        changes: Array.isArray(body.changes) ? body.changes.slice(0, 50) : [],
+        metadata: body.metadata && typeof body.metadata === 'object' ? body.metadata : {},
+    });
+    if (!rec) return http.replyError(e, 500, 'failed to record activity');
+    http.reply(e, 201, { id: rec.id });
+}
+
+// POST /api/ryni/activity/prune — superusers only (enforced by the route's
+// middleware). Returns the number of rows removed.
+function pruneHandler(e) {
+    var http = require(`${__hooks}/lib/http.js`);
+    http.reply(e, 200, { deleted: prune(e.app) });
+}
+
 function retentionCutoff(nowMs, days) {
     return new Date(nowMs - days * 24 * 60 * 60 * 1000).toISOString();
 }
@@ -154,4 +216,6 @@ module.exports = {
     writeEvent: writeEvent,
     retentionCutoff: retentionCutoff,
     prune: prune,
+    handler: handler,
+    pruneHandler: pruneHandler,
 };

@@ -134,4 +134,53 @@ describe('audit_events collection', () => {
     const events = await siteEvents(a.pb, `action = "site.updated" && target_id = "${site.id}"`);
     expect(events.items.length).toBe(0);
   });
+
+  it('accepts events from users, ignores spoofed actors, and enforces the allow-list', async () => {
+    const a = await createUserClient(`route-${rand()}`);
+    const res = await a.pb.send('/api/ryni/activity', {
+      method: 'POST',
+      body: { action: 'mcp.sites_list', source: 'mcp', actor_id: 'spoofed', metadata: { tool: 'sites_list' } },
+    });
+    expect(res.id).toBeTruthy();
+    const list = await siteEvents(a.pb, `action = "mcp.sites_list"`);
+    const ev = list.items.find((x: any) => x.id === res.id);
+    expect(ev.actor_id).toBe(a.userId);
+    expect(ev.source).toBe('mcp');
+
+    await expectRejected(
+      a.pb.send('/api/ryni/activity', { method: 'POST', body: { action: 'site.updated', source: 'dashboard' } }),
+      400,
+    );
+  });
+
+  it('rejects posting activity for a site the caller cannot access', async () => {
+    const a = await createUserClient(`route-a-${rand()}`);
+    const b = await createUserClient(`route-b-${rand()}`);
+    const id = rand();
+    const site = await a.pb.collection('sites').create({
+      name: `Route ${id}`, tracking_id: id, endpoint_slug: id, allowed_origins: [], created_by: a.userId,
+    });
+    await expectRejected(
+      b.pb.send('/api/ryni/activity', {
+        method: 'POST', body: { action: 'mcp.stats_visitors', source: 'mcp', site: site.id },
+      }),
+      403,
+    );
+  });
+
+  it('prunes events older than the retention window via the superuser route', async () => {
+    const admin = await createAdminClient();
+    const old = await admin.collection('audit_events').create({
+      created: '2000-01-01T00:00:00.000Z', action: 'site.updated', source: 'dashboard',
+      actor_id: admin.authStore.model!.id, changes: [], metadata: {},
+    });
+    const res = await admin.send('/api/ryni/activity/prune', { method: 'POST' });
+    expect(res.deleted).toBeGreaterThan(0);
+    await expectRejected(admin.collection('audit_events').getOne(old.id), 404);
+  });
+
+  it('rejects the prune route for regular users', async () => {
+    const a = await createUserClient(`prune-${rand()}`);
+    await expectRejected(a.pb.send('/api/ryni/activity/prune', { method: 'POST' }), 403);
+  });
 });

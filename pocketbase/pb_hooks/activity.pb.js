@@ -172,3 +172,23 @@ onRecordDeleteRequest((e) => {
         metadata: tool ? { tool: tool } : {},
     });
 }, 'users');
+
+console.log('[ryni-activity] loading');
+
+routerAdd(
+    'POST',
+    '/api/ryni/activity',
+    (e) => {
+        require(`${__hooks}/lib/activity.js`).handler(e);
+    },
+    $apis.requireAuth(),
+);
+
+routerAdd(
+    'POST',
+    '/api/ryni/activity/prune',
+    (e) => {
+        require(`${__hooks}/lib/activity.js`).pruneHandler(e);
+    },
+    $apis.requireSuperuserAuth(),
+);
