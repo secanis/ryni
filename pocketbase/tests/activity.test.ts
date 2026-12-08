@@ -45,12 +45,62 @@ describe('audit_events collection', () => {
       target_id: site.id, target_label: site.name, changes: [], metadata: {},
     });
 
-    const mine = await owner.pb.collection('audit_events').getList(1, 50, { filter: `site = "${site.id}"` });
+    const mine = await owner.pb
+      .collection('audit_events')
+      .getList(1, 50, { filter: `site = "${site.id}" && action = "site.updated"` });
     expect(mine.items.length).toBe(1);
     await expectRejected(stranger.pb.collection('audit_events').getOne(mine.items[0].id), 404);
 
     // Superusers bypass rules and see everything.
     const all = await admin.collection('audit_events').getList(1, 50);
     expect(all.items.some((e: any) => e.id === mine.items[0].id)).toBe(true);
+  });
+
+  async function siteEvents(pb: any, filter: string) {
+    return pb.collection('audit_events').getList(1, 50, { filter, sort: '-created' });
+  }
+
+  it('records site create, update diff, delete, and MCP source', async () => {
+    const a = await createUserClient(`cap-${rand()}`);
+    const id = rand();
+    const site = await a.pb.collection('sites').create({
+      name: `Cap ${id}`, tracking_id: id, endpoint_slug: id, allowed_origins: [],
+      tracking_mode: 'standard', created_by: a.userId,
+    });
+
+    const created = await siteEvents(a.pb, `action = "site.created" && target_id = "${site.id}"`);
+    expect(created.items.length).toBe(1);
+    expect(created.items[0]).toMatchObject({ actor_id: a.userId, source: 'dashboard', site: site.id, site_label: site.name });
+
+    await a.pb.collection('sites').update(site.id, { tracking_mode: 'minimal' });
+    const updated = await siteEvents(a.pb, `action = "site.updated" && target_id = "${site.id}"`);
+    expect(updated.items.length).toBe(1);
+    expect(updated.items[0].changes).toEqual([{ field: 'tracking_mode', before: 'standard', after: 'minimal' }]);
+
+    await a.pb.send(`/api/collections/sites/records/${site.id}`, {
+      method: 'PATCH', body: { name: `Renamed ${id}` },
+      headers: { 'X-Ryni-Source': 'mcp', 'X-Ryni-Tool': 'sites_update' },
+    });
+    const viaMcp = await siteEvents(a.pb, `action = "site.updated" && target_id = "${site.id}"`);
+    expect(viaMcp.items[0]).toMatchObject({ source: 'mcp' });
+    expect(viaMcp.items[0].metadata.tool).toBe('sites_update');
+
+    await a.pb.collection('sites').delete(site.id);
+    const deleted = await siteEvents(a.pb, `action = "site.deleted"`);
+    const row = deleted.items.find((e: any) => e.target_id === site.id);
+    expect(row).toBeTruthy();
+    expect(row.site).toBe('');
+    expect(row.site_label).toBe(`Renamed ${id}`);
+  });
+
+  it('records no event for a no-op update', async () => {
+    const a = await createUserClient(`noop-${rand()}`);
+    const id = rand();
+    const site = await a.pb.collection('sites').create({
+      name: `Noop ${id}`, tracking_id: id, endpoint_slug: id, allowed_origins: [], created_by: a.userId,
+    });
+    await a.pb.collection('sites').update(site.id, { name: site.name });
+    const events = await siteEvents(a.pb, `action = "site.updated" && target_id = "${site.id}"`);
+    expect(events.items.length).toBe(0);
   });
 });
