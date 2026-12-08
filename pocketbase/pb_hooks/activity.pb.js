@@ -90,3 +90,85 @@ onRecordDeleteRequest((e) => {
         metadata: {},
     });
 }, sites);
+
+// RÝNI — audit trail for the built-in `users` collection.
+//
+// Users are global (no site), so `site` stays empty and the email doubles as
+// the human-readable label. The password is never diffed or stored: the diff
+// fields are limited to email/name/verified, and a submitted password is only
+// detected by presence in the request body.
+
+onRecordCreateRequest((e) => {
+    const lib = require(`${__hooks}/lib/activity.js`);
+    const a = lib.actor(e);
+    const tool = lib.tool(e);
+    e.next();
+    lib.writeEvent(e.app, {
+        actor_id: a.id,
+        actor_label: a.label,
+        source: lib.source(e),
+        action: 'user.created',
+        site: '',
+        site_label: '',
+        target_id: e.record.id,
+        target_label: e.record.get('email'),
+        changes: [],
+        metadata: tool ? { tool: tool } : {},
+    });
+}, 'users');
+
+onRecordUpdateRequest((e) => {
+    // No secrets on the record itself, but a submitted password must never
+    // enter `changes` — only its presence is looked at.
+    const diffFields = ['email', 'name', 'verified'];
+    const lib = require(`${__hooks}/lib/activity.js`);
+    const before = e.record.original();
+    let passwordChanged = false;
+    try {
+        const body = e.requestInfo().body || {};
+        passwordChanged = !!body.password;
+    } catch (_) {
+        /* no request body — nothing submitted */
+    }
+    e.next();
+    const changes = lib.diff(before, e.record, diffFields);
+    let action = '';
+    if (changes.length) action = 'user.updated';
+    else if (passwordChanged) action = 'user.password_changed';
+    else return;
+    const a = lib.actor(e);
+    const tool = lib.tool(e);
+    lib.writeEvent(e.app, {
+        actor_id: a.id,
+        actor_label: a.label,
+        source: lib.source(e),
+        action: action,
+        site: '',
+        site_label: '',
+        target_id: e.record.id,
+        target_label: e.record.get('email'),
+        changes: changes,
+        metadata: tool ? { tool: tool } : {},
+    });
+}, 'users');
+
+onRecordDeleteRequest((e) => {
+    const lib = require(`${__hooks}/lib/activity.js`);
+    const a = lib.actor(e);
+    const tool = lib.tool(e);
+    // Snapshot before the row is gone.
+    const snap = { id: e.record.id, email: e.record.get('email') };
+    e.next();
+    lib.writeEvent(e.app, {
+        actor_id: a.id,
+        actor_label: a.label,
+        source: lib.source(e),
+        action: 'user.deleted',
+        site: '',
+        site_label: '',
+        target_id: snap.id,
+        target_label: snap.email,
+        changes: [],
+        metadata: tool ? { tool: tool } : {},
+    });
+}, 'users');

@@ -93,6 +93,37 @@ describe('audit_events collection', () => {
     expect(row.site_label).toBe(`Renamed ${id}`);
   });
 
+  it('records user changes and never leaks the password', async () => {
+    const admin = await createAdminClient();
+    const suffix = rand();
+    const email = `audit-${suffix}@ryni.test`;
+    const user = await admin.collection('users').create({
+      email, password: 'secretpassword123', passwordConfirm: 'secretpassword123', name: 'Audit User',
+    });
+
+    const created = await siteEvents(admin, `action = "user.created" && target_id = "${user.id}"`);
+    expect(created.items.length).toBe(1);
+    expect(created.items[0]).toMatchObject({ source: 'dashboard', site: '', target_label: email });
+    expect(JSON.stringify(created.items[0].changes)).not.toContain('secretpassword123');
+
+    await admin.collection('users').update(user.id, { name: 'Renamed User' });
+    const updated = await siteEvents(admin, `action = "user.updated" && target_id = "${user.id}"`);
+    expect(updated.items[0].changes).toEqual([{ field: 'name', before: 'Audit User', after: 'Renamed User' }]);
+    expect(JSON.stringify(updated.items)).not.toContain('secretpassword123');
+
+    await admin.collection('users').update(user.id, {
+      password: 'anotherpassword123', passwordConfirm: 'anotherpassword123',
+    });
+    const pw = await siteEvents(admin, `action = "user.password_changed" && target_id = "${user.id}"`);
+    expect(pw.items.length).toBe(1);
+    expect(JSON.stringify(pw.items[0].changes)).not.toContain('anotherpassword123');
+
+    await admin.collection('users').delete(user.id);
+    const deleted = await siteEvents(admin, `action = "user.deleted" && target_id = "${user.id}"`);
+    expect(deleted.items.length).toBe(1);
+    expect(deleted.items[0]).toMatchObject({ site: '', target_label: email });
+  });
+
   it('records no event for a no-op update', async () => {
     const a = await createUserClient(`noop-${rand()}`);
     const id = rand();
