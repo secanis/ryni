@@ -173,8 +173,6 @@ onRecordDeleteRequest((e) => {
     });
 }, 'users');
 
-console.log('[ryni-activity] loading');
-
 routerAdd(
     'POST',
     '/api/ryni/activity',

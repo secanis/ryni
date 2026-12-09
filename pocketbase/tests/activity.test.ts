@@ -151,6 +151,14 @@ describe('audit_events collection', () => {
       a.pb.send('/api/ryni/activity', { method: 'POST', body: { action: 'site.updated', source: 'dashboard' } }),
       400,
     );
+    // Hook-owned actions are never client-postable, even with a plausible body.
+    await expectRejected(
+      a.pb.send('/api/ryni/activity', {
+        method: 'POST',
+        body: { action: 'settings.updated', source: 'dashboard', target_id: 'oidc', changes: [] },
+      }),
+      400,
+    );
   });
 
   it('rejects posting activity for a site the caller cannot access', async () => {

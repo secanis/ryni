@@ -118,18 +118,18 @@ function writeEvent(app, ev) {
 
 // Actions a client may report through `POST /api/ryni/activity`.
 //
-// Only actions whose source of truth is the caller: API keys, backups and
-// settings. `site.*` and `user.*` are captured by the record request hooks in
-// activity.pb.js, so accepting them here would let a client forge rows that
-// the hooks already own — they are deliberately NOT allowed. Any `mcp.<tool>`
-// action is accepted, because only the MCP service knows it ran a tool.
+// Only actions whose source of truth is the caller: API keys and backups.
+// Hook-owned actions (`site.*`, `user.*` from the record request hooks in
+// activity.pb.js, `settings.updated` from the OIDC route and the settings
+// hook) are deliberately NOT allowed — accepting them here would let a client
+// forge rows that the server already owns. Any `mcp.<tool>` action is accepted,
+// because only the MCP service knows it ran a tool.
 // Null-prototype map: a plain object would answer truthy for inherited keys
 // such as `toString`/`constructor`, letting those slip past the allow-list.
 var ACTIONS = Object.create(null);
 ACTIONS['apikey.created'] = true;
 ACTIONS['apikey.revoked'] = true;
 ACTIONS['backup.created'] = true;
-ACTIONS['settings.updated'] = true;
 
 // POST /api/ryni/activity — any authenticated user.
 //
