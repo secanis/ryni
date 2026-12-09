@@ -5,6 +5,30 @@ entries:
       category: Analytics
       licenses: AGPL-3.0-or-later
     apiVersion: v2
+    appVersion: v1.5.1
+    created: "2026-12-09T23:31:16.919380974Z"
+    description: RÝNI — privacy-preserving web analytics (PocketBase + SolidJS frontend)
+    digest: 87ef552c3432179648caae01ee6e46875bd9425880316ecb547742ed6998b937
+    home: https://github.com/secanis/ryni
+    icon: https://ryni.secanis.ch/icon.png
+    keywords:
+    - pocketbase
+    - analytics
+    - privacy
+    - self-hosted
+    kubeVersion: '>=1.20.0-0'
+    maintainers:
+    - email: support@secanis.ch
+      name: secanis
+    name: ryni
+    type: application
+    urls:
+    - https://github.com/secanis/ryni/releases/download/v1.5.1/ryni-1.5.1.tgz
+    version: 1.5.1
+  - annotations:
+      category: Analytics
+      licenses: AGPL-3.0-or-later
+    apiVersion: v2
     appVersion: v1.5.0
     created: "2026-12-09T21:03:50.589384128Z"
     description: RÝNI — privacy-preserving web analytics (PocketBase + SolidJS frontend)
@@ -355,4 +379,4 @@ entries:
     urls:
     - https://github.com/secanis/ryni/releases/download/v0.0.1-rc1/ryni-0.0.1-rc1.tgz
     version: 0.0.1-rc1
-generated: "2026-12-09T21:03:50.588280918Z"
+generated: "2026-12-09T23:31:16.918181899Z"
