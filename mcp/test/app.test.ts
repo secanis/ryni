@@ -40,6 +40,7 @@ function mockFetch() {
         record: { id: 'user1234567890', collectionName: 'users', email: 'user@example.com' },
       });
     }
+    if (url.includes('/api/ryni/activity')) return Response.json({ id: 'evt1' });
     throw new Error(`unexpected fetch: ${url}`);
   });
 }

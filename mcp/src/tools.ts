@@ -88,6 +88,30 @@ function recordFrom<T>(value: unknown): T {
   return value as T;
 }
 
+export const READ_TOOLS = new Set([
+  'sites_list', 'sites_get', 'stats_visitors', 'stats_live',
+  'telemetry_stats', 'telemetry_instances', 'telemetry_instance',
+]);
+
+export async function postReadEvent(
+  pb: Pick<PbSession, 'request'>,
+  userId: string,
+  tool: string,
+  args: Record<string, unknown>,
+  siteId?: string,
+): Promise<void> {
+  const candidate = siteId ?? (typeof args?.site_id === 'string' ? args.site_id : undefined);
+  const site = candidate && SITE_ID.test(candidate) ? candidate : '';
+  await pb.request(userId, '/api/ryni/activity', {
+    method: 'POST',
+    body: JSON.stringify({
+      action: `mcp.${tool}`, source: 'mcp', site,
+      target_id: site, target_label: '', changes: [],
+      metadata: { tool },
+    }),
+  });
+}
+
 function audit(
   deps: ToolDeps,
   ctx: ToolContext,
@@ -138,6 +162,14 @@ async function run(
   try {
     const result = await fn(ctx);
     audit(deps, ctx, tool, args, 'ok', started);
+    if (READ_TOOLS.has(tool)) {
+      const siteId = typeof (args as any)?.site_id === 'string' ? (args as any).site_id : undefined;
+      try {
+        await postReadEvent(deps.pb, ctx.userId, tool, args as Record<string, unknown>, siteId);
+      } catch {
+        // never break the tool
+      }
+    }
     return ok(result);
   } catch (error) {
     audit(deps, ctx, tool, args, 'error', started, error);
