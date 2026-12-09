@@ -90,6 +90,8 @@ site declares. See <https://ryni.secanis.ch/docs/instance-telemetry/>.
   global admin alike.
 - SSO via OIDC.
 - Scheduled + manual backups.
+- **Activity & audit trail**: who changed what, with field-level diffs, MCP
+  calls tagged separately, and configurable retention.
 - No cookies, no raw IP storage, honors Do Not Track.
 - Configurable privacy tiers (Standard / Session / Minimal) with generated GDPR
   disclosure text and an optional banner.

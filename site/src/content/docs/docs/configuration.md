@@ -15,6 +15,7 @@ description: Environment variables that configure a Rýni instance.
 | `MCP_PUBLIC_URL` | Public origin used as the OAuth issuer (Compose) |
 | `MCP_SECRET_KEY` | 32 ASCII chars encrypting stored PocketBase tokens |
 | `MCP_API_KEY_PEPPER` | Pepper for API-key hashes |
+| `RYNI_ACTIVITY_RETENTION_DAYS` | Activity/audit retention in days (default `90`) |
 | `FRONTEND_PORT` / `PB_HOST_PORT` | Host ports for the Compose stack |
 
 Set these in your `.env` (Docker Compose) or as container environment

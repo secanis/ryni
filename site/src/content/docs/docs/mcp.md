@@ -172,6 +172,21 @@ dashboard.
 Deliberately absent: user management, OIDC/backup settings, raw collection
 access, SQL, and superuser operations.
 
+## Activity
+
+Every change an MCP client makes through `sites_create`, `sites_update`,
+`sites_delete` or the API-key tools shows up on the dashboard **Activity**
+page, tagged with the `MCP` badge, the acting user, and a field-level
+before/after diff. The feed also covers dashboard actions (sites, users,
+settings, backups and API keys), so one list explains who changed what.
+
+Events record the actor, the site, and a field-level before/after diff. They
+never contain secrets: passwords are only detected by presence, settings
+events carry a marker rather than values, and API keys/tokens are never
+included. A daily 03:00 prune deletes events older than
+`RYNI_ACTIVITY_RETENTION_DAYS` (default 90 days, Helm
+`pocketbase.activityRetentionDays`).
+
 ## Superuser status
 
 **Settings → MCP integration** shows:

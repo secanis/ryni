@@ -46,6 +46,8 @@ spec:
               value: {{ .Values.pocketbase.automigrate | toString | quote }}
             - name: PB_SUPERUSER_IPS
               value: {{ .Values.pocketbase.superuserIps | default "" | quote }}
+            - name: RYNI_ACTIVITY_RETENTION_DAYS
+              value: {{ .Values.pocketbase.activityRetentionDays | default 90 | toString | quote }}
             - name: PB_SECRET
               valueFrom:
                 secretKeyRef:
