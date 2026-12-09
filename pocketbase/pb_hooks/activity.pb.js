@@ -190,3 +190,34 @@ routerAdd(
     },
     $apis.requireSuperuserAuth(),
 );
+
+// RÝNI — best-effort audit of PocketBase settings changes.
+//
+// The dashboard never edits PB settings (OIDC lives on the `users`
+// collection), so this only covers the raw API / admin UI. It records a single
+// marker and no values — settings contain secrets (SMTP password, S3 keys).
+// Everything is wrapped in try/catch so a settings save can never fail from
+// auditing, and the event is only written when something actually changed.
+onSettingsUpdateRequest((e) => {
+    // e.next() runs the real save; it stays outside the try so a genuine
+    // settings error is never swallowed by the audit wrapper.
+    e.next();
+    try {
+        const lib = require(`${__hooks}/lib/activity.js`);
+        if (JSON.stringify(e.oldSettings) === JSON.stringify(e.newSettings)) return;
+        const auth = e.auth;
+        lib.writeEvent(e.app, {
+            actor_id: auth ? String(auth.id || '') : '',
+            actor_label: auth ? String(auth.get('email') || auth.id || '') : '',
+            source: 'dashboard',
+            action: 'settings.updated',
+            site: '',
+            target_id: 'pocketbase',
+            target_label: 'PocketBase settings',
+            changes: [{ field: 'settings', before: 'changed', after: 'changed' }],
+            metadata: { kind: 'settings' },
+        });
+    } catch (err) {
+        console.log('[activity] settings event skipped:', err && err.message ? err.message : err);
+    }
+});

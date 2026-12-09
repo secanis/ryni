@@ -119,6 +119,33 @@ function readConfig(app) {
     };
 }
 
+// Audit trail: the OIDC provider lives on the `users` collection, not in the
+// PocketBase settings, so onSettingsUpdateRequest never sees it. Only key
+// markers are recorded — the clientSecret value must never reach the log, and
+// the previous values are not read at all (one of them is the secret).
+function recordChange(e) {
+    try {
+        var auth = e.auth;
+        require(`${__hooks}/lib/activity.js`).writeEvent(e.app, {
+            actor_id: auth ? String(auth.id || '') : '',
+            actor_label: auth ? String(auth.get('email') || auth.id || '') : '',
+            source: 'dashboard',
+            action: 'settings.updated',
+            site: '',
+            target_id: 'oidc',
+            target_label: 'OIDC',
+            changes: [
+                { field: 'displayName', before: '', after: 'set' },
+                { field: 'clientId', before: '', after: 'set' },
+                { field: 'clientSecret', before: '', after: 'changed' },
+            ],
+            metadata: { kind: 'oidc' },
+        });
+    } catch (err) {
+        console.log('[activity] oidc event skipped:', err && err.message ? err.message : err);
+    }
+}
+
 function handler(e) {
     if (!e.hasSuperuserAuth()) {
         return http.replyError(e, 403, 'superuser required');
@@ -143,6 +170,8 @@ function handler(e) {
     } catch (err) {
         return http.replyError(e, 500, 'failed to save OIDC provider: ' + (err && err.message ? err.message : err));
     }
+
+    recordChange(e);
 
     http.reply(e, 200, { ok: true, config: readConfig($app) });
 }

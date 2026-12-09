@@ -176,6 +176,31 @@ describe('audit_events collection', () => {
     );
   });
 
+  it('records OIDC changes as key names without the secret', async () => {
+    const admin = await createAdminClient();
+    // The OIDC provider is global config on the `users` collection, so snapshot
+    // it and restore afterwards — otherwise this test would leave a provider
+    // behind and change what oidc.test.ts expects (no secret on first setup).
+    const users = await admin.collections.getOne('users');
+    const originalOauth2 = (users as any).oauth2;
+    try {
+      await admin.send('/api/ryni/oidc', {
+        method: 'POST',
+        body: {
+          displayName: 'Test OIDC', clientId: 'client-1', clientSecret: 'super-secret-value',
+          authUrl: 'https://idp.example/auth', tokenUrl: 'https://idp.example/token',
+          userInfoUrl: 'https://idp.example/userinfo',
+        },
+      });
+      const events = await siteEvents(admin, `action = "settings.updated"`);
+      const ev = events.items.find((x: any) => x.metadata && x.metadata.kind === 'oidc');
+      expect(ev).toBeTruthy();
+      expect(JSON.stringify(ev.changes)).not.toContain('super-secret-value');
+    } finally {
+      await admin.collections.update('users', { oauth2: originalOauth2 ?? {} });
+    }
+  });
+
   it('prunes events older than the retention window via the superuser route', async () => {
     const admin = await createAdminClient();
     const old = await admin.collection('audit_events').create({
