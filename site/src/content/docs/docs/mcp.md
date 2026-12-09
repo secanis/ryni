@@ -174,18 +174,25 @@ access, SQL, and superuser operations.
 
 ## Activity
 
-Every change an MCP client makes through `sites_create`, `sites_update`,
-`sites_delete` or the API-key tools shows up on the dashboard **Activity**
-page, tagged with the `MCP` badge, the acting user, and a field-level
-before/after diff. The feed also covers dashboard actions (sites, users,
-settings, backups and API keys), so one list explains who changed what.
+MCP traffic appears on the dashboard **Activity** page under the `MCP` badge:
 
-Events record the actor, the site, and a field-level before/after diff. They
-never contain secrets: passwords are only detected by presence, settings
-events carry a marker rather than values, and API keys/tokens are never
-included. A daily 03:00 prune deletes events older than
-`RYNI_ACTIVITY_RETENTION_DAYS` (default 90 days, Helm
-`pocketbase.activityRetentionDays`).
+- **Writes** — `sites_create`, `sites_update` and `sites_delete` are recorded as
+  change events, with a field-level before/after diff for updates.
+- **Reads** — `sites_list`, `sites_get`, the stats tools and the telemetry tools
+  are recorded as `mcp.<tool>` rows (for example `mcp.stats_visitors`), so a
+  burst of reads is explainable. Site-scoped reads carry the site.
+
+API-key creation and revocation are recorded by the sidecar too, but as the
+human acts in the dashboard they show the **Dashboard** badge, not `MCP`.
+
+The feed also covers dashboard actions (sites, users, settings, backups and
+API keys), so one list explains who did what. Events record the actor, the
+site and the changed fields *where applicable*: users and settings have no
+site, and create, delete and read events carry no diff. They never contain
+secrets: passwords are only detected by presence, settings events carry a
+marker rather than values, and API keys/tokens are never included. A daily
+03:00 prune deletes events older than `RYNI_ACTIVITY_RETENTION_DAYS` (default
+90 days, Helm `pocketbase.activityRetentionDays`).
 
 ## Superuser status
 
