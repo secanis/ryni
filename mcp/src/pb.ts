@@ -53,6 +53,8 @@ export class PbClient {
       ...init,
       headers: {
         Authorization: token,
+        // Lets PocketBase's activity hook attribute the change to the MCP.
+        'X-Ryni-Source': 'mcp',
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
         ...init.headers,
       },

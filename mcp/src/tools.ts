@@ -225,6 +225,7 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
         const site = await deps.pb.request(ctx.userId, '/api/collections/sites/records', {
           method: 'POST',
           body: JSON.stringify(payload),
+          headers: { 'X-Ryni-Tool': 'sites_create' },
         });
         return { site };
       }),
@@ -257,6 +258,7 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
         const site = await deps.pb.request(ctx.userId, `/api/collections/sites/records/${siteId}`, {
           method: 'PATCH',
           body: JSON.stringify(payload),
+          headers: { 'X-Ryni-Tool': 'sites_update' },
         });
         return { site };
       }),
@@ -288,7 +290,10 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
         if (args.dry_run) {
           return { dry_run: true, would_delete: { id: site.id, name: site.name, kind: site.kind || 'pageview' } };
         }
-        await deps.pb.request(ctx.userId, `/api/collections/sites/records/${siteId}`, { method: 'DELETE' });
+        await deps.pb.request(ctx.userId, `/api/collections/sites/records/${siteId}`, {
+          method: 'DELETE',
+          headers: { 'X-Ryni-Tool': 'sites_delete' },
+        });
         return { deleted: { id: site.id, name: site.name } };
       }),
   );
