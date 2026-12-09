@@ -1,5 +1,6 @@
 import { createSignal, For, onMount, Show } from 'solid-js';
 import { Download, RotateCcw, Trash2, TriangleAlert, Upload } from 'lucide-solid';
+import { postActivityEvent } from '~/services/activity';
 import { pb } from '~/services/pocketbase';
 import { backupDownloadUrl } from '~/utils/backupDownloadUrl';
 import { backupName } from '~/utils/backupName';
@@ -37,7 +38,14 @@ export default function BackupPanel() {
     setError('');
     setMessage('');
     try {
-      await createBackup(backupName());
+      const name = backupName();
+      await createBackup(name);
+      // Audit writes must never break the backup flow.
+      void postActivityEvent({
+        action: 'backup.created',
+        source: 'dashboard',
+        target_label: name,
+      }).catch(() => {});
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Backup failed');
