@@ -10,6 +10,7 @@ const SiteNew = lazy(() => import('~/pages/SiteNew'));
 const Dashboard = lazy(() => import('~/pages/Dashboard'));
 const About = lazy(() => import('~/pages/About'));
 const Settings = lazy(() => import('~/pages/Settings'));
+const Activity = lazy(() => import('~/pages/Activity'));
 const AdminUsers = lazy(() => import('~/pages/admin/Users'));
 const Shell = lazy(() => import('~/components/layout/Shell'));
 
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="/" component={Sites} />
         <Route path="/sites/new" component={SiteNew} />
         <Route path="/sites/:id" component={Dashboard} />
+        <Route path="/activity" component={Activity} />
         <Route path="/settings" component={Settings} />
         <Route path="/about" component={About} />
         <Route path="/admin/users" component={AdminUsers} />
