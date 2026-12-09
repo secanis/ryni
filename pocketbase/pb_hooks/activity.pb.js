@@ -191,6 +191,17 @@ routerAdd(
     $apis.requireSuperuserAuth(),
 );
 
+// RÝNI — daily retention prune.
+//
+// Runs at 03:00 server time and drops audit rows older than
+// RYNI_ACTIVITY_RETENTION_DAYS (default 90). `require` is called inside the
+// callback because the hook executor VM does not see the file's top-level
+// bindings. prune() swallows errors, so a failed prune can never take the app
+// down; only a malformed cron expression would, and this one is fixed.
+cronAdd('activity-retention', '0 3 * * *', () => {
+    require(`${__hooks}/lib/activity.js`).prune($app);
+});
+
 // RÝNI — best-effort audit of PocketBase settings changes.
 //
 // The dashboard never edits PB settings (OIDC lives on the `users`
