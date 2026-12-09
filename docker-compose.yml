@@ -17,6 +17,7 @@ services:
             - PB_SECRET=${PB_SECRET:-}
             - PB_AUTOMIGRATE=${PB_AUTOMIGRATE:-true}
             - PB_SUPERUSER_IPS=${PB_SUPERUSER_IPS:-127.0.0.1 ::1 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16}
+            - RYNI_ACTIVITY_RETENTION_DAYS=${RYNI_ACTIVITY_RETENTION_DAYS:-90}
         restart: unless-stopped
         healthcheck:
             test: ['CMD', 'wget', '-q', '--spider', 'http://localhost:8090/api/health']

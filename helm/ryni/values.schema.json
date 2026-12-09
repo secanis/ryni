@@ -532,6 +532,12 @@
           "description": "PB_AUTOMIGRATE. Default false because the container root filesystem is read-only and migration files generated from dashboard edits would be lost on restart anyway. Shipped migrations are always applied on start regardless of this flag.",
           "default": false
         },
+        "activityRetentionDays": {
+          "type": "integer",
+          "description": "Activity/audit event retention in days, passed as RYNI_ACTIVITY_RETENTION_DAYS. A daily 03:00 cron prunes rows older than this window.",
+          "minimum": 1,
+          "default": 90
+        },
         "secret": {
           "type": "object",
           "description": "PB_SECRET source. EITHER supply an existing Secret (name + key), OR leave both empty and the chart will auto-generate a Secret on install. PB_SECRET is the AES key for the encrypted `data.db`; the chart re-uses it via `lookup` on upgrade, so it must never rotate.",

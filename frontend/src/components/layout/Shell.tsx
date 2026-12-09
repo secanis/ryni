@@ -21,6 +21,9 @@ export default function Shell(props: ParentProps) {
               <A href="/about" class="hover:underline">
                 About
               </A>
+              <A href="/activity" class="hover:underline">
+                Activity
+              </A>
               <A href="/settings" class="hover:underline">
                 Settings
               </A>

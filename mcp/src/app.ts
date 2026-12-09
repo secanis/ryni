@@ -41,6 +41,25 @@ function jsonError(res: Response, status: number, message: string): void {
   res.status(status).json({ error: status === 401 ? 'unauthorized' : 'invalid_request', message });
 }
 
+// Activity rows for API-key changes are owned by the MCP sidecar (PocketBase
+// cannot see the key store). The human acts in the dashboard, so the source is
+// `dashboard`, and the call is best-effort: an audit failure must never fail
+// or roll back the key operation. The raw key is never part of the payload.
+async function recordActivity(
+  pbSession: PbSession,
+  userId: string,
+  payload: Record<string, unknown>,
+): Promise<void> {
+  try {
+    await pbSession.request(userId, '/api/ryni/activity', {
+      method: 'POST',
+      body: JSON.stringify({ source: 'dashboard', site: '', changes: [], ...payload }),
+    });
+  } catch {
+    // never fail the key operation
+  }
+}
+
 function originAllowed(config: Config, origin: string | undefined): boolean {
   if (!origin) return true;
   try {
@@ -187,12 +206,27 @@ export function buildApp(config: Config = loadConfig(), dbPath = config.dbPath):
       siteIds: parsed.data.siteIds ?? null,
       expiresInDays: parsed.data.expiresInDays ?? null,
     });
+    // Fire-and-forget: a slow or failing audit write must neither delay nor
+    // fail the key response, and recordActivity swallows its own errors.
+    void recordActivity(pbSession, userId, {
+      action: 'apikey.created',
+      target_id: created.record.id,
+      target_label: created.record.name,
+    });
     res.status(201).json({ key: created.key, apiKey: created.record });
   });
 
   app.delete('/oauth/keys/:id', keyRateLimit, requirePbUser, (req, res) => {
     const userId = (req as any).pbUser.userId as string;
-    const revoked = apiKeys.revoke(userId, String(req.params.id));
+    const id = String(req.params.id);
+    const revoked = apiKeys.revoke(userId, id);
+    if (revoked) {
+      void recordActivity(pbSession, userId, {
+        action: 'apikey.revoked',
+        target_id: id,
+        target_label: id,
+      });
+    }
     res.json({ revoked });
   });
 
@@ -259,6 +293,19 @@ export function buildApp(config: Config = loadConfig(), dbPath = config.dbPath):
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'not_found' });
+  });
+
+  // Synchronous route handlers let Express 4 catch their throws, but left
+  // unhandled they surface as an HTML 500 (or a process crash if a handler is
+  // ever made async again). Answer with JSON instead.
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (res.headersSent) return;
+    if (error instanceof AuthError) {
+      jsonError(res, error.status, error.message);
+      return;
+    }
+    console.error('[app] unhandled error:', error instanceof Error ? error.message : error);
+    res.status(500).json({ error: 'internal', message: 'internal server error' });
   });
 
   return {

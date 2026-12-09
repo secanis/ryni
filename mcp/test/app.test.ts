@@ -7,7 +7,7 @@ import { loadConfig } from '../src/config.js';
 const PB_TOKEN = 'pb-session-token-1234567890';
 const PB_REFRESHED = 'pb-session-refreshed';
 
-function mockFetch() {
+function mockFetch(activityStatus = 200) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     if (url.endsWith('/api/health')) return Response.json({ status: 'ok' });
@@ -39,6 +39,12 @@ function mockFetch() {
         token: PB_REFRESHED,
         record: { id: 'user1234567890', collectionName: 'users', email: 'user@example.com' },
       });
+    }
+    if (url.includes('/api/ryni/activity')) {
+      if (activityStatus >= 400) {
+        return Response.json({ message: 'activity write failed' }, { status: activityStatus });
+      }
+      return Response.json({ id: 'evt1' });
     }
     throw new Error(`unexpected fetch: ${url}`);
   });
@@ -125,6 +131,84 @@ describe('MCP app', () => {
       .get('/oauth/keys')
       .set('Authorization', `Bearer ${PB_TOKEN}`);
     expect(after.body.keys[0].revokedAt).not.toBeNull();
+  });
+
+  it('records API-key create and revoke as dashboard activity', async () => {
+    const activityBodies = () =>
+      (globalThis.fetch as any).mock.calls
+        .filter((c: any[]) => String(c[0]).endsWith('/api/ryni/activity'))
+        .map((c: any[]) => JSON.parse(c[1].body));
+
+    const created = await request(built.app)
+      .post('/oauth/keys')
+      .set('Authorization', `Bearer ${PB_TOKEN}`)
+      .send({ name: 'Laptop', scopes: ['mcp:read'] });
+    expect(created.status).toBe(201);
+
+    // The audit write is fire-and-forget after the response.
+    await vi.waitFor(() => {
+      expect(activityBodies().some((b: any) => b.action === 'apikey.created')).toBe(true);
+    });
+
+    const createdEvent = activityBodies().find((b: any) => b.action === 'apikey.created');
+    expect(createdEvent).toMatchObject({
+      source: 'dashboard',
+      target_id: created.body.apiKey.id,
+      target_label: 'Laptop',
+    });
+    expect(createdEvent).not.toHaveProperty('key');
+
+    (globalThis.fetch as any).mockClear();
+    const deleted = await request(built.app)
+      .delete(`/oauth/keys/${created.body.apiKey.id}`)
+      .set('Authorization', `Bearer ${PB_TOKEN}`);
+    expect(deleted.status).toBe(200);
+    expect(deleted.body.revoked).toBe(true);
+
+    await vi.waitFor(() => {
+      expect(activityBodies().some((b: any) => b.action === 'apikey.revoked')).toBe(true);
+    });
+    const revokedEvent = activityBodies().find((b: any) => b.action === 'apikey.revoked');
+    expect(revokedEvent).toMatchObject({
+      source: 'dashboard',
+      target_id: created.body.apiKey.id,
+      target_label: created.body.apiKey.id,
+    });
+  });
+
+  it('still creates and revokes keys when the activity write fails', async () => {
+    vi.stubGlobal('fetch', mockFetch(500));
+
+    const created = await request(built.app)
+      .post('/oauth/keys')
+      .set('Authorization', `Bearer ${PB_TOKEN}`)
+      .send({ name: 'Resilient', scopes: ['mcp:read'] });
+    expect(created.status).toBe(201);
+    expect(created.body.key).toMatch(/^ryni_pat_/);
+
+    const deleted = await request(built.app)
+      .delete(`/oauth/keys/${created.body.apiKey.id}`)
+      .set('Authorization', `Bearer ${PB_TOKEN}`);
+    expect(deleted.status).toBe(200);
+    expect(deleted.body.revoked).toBe(true);
+  });
+
+  it('answers a JSON 400 when the active-key cap is reached', async () => {
+    for (let i = 0; i < 20; i += 1) {
+      const res = await request(built.app)
+        .post('/oauth/keys')
+        .set('Authorization', `Bearer ${PB_TOKEN}`)
+        .send({ name: `Key ${i}`, scopes: ['mcp:read'] });
+      expect(res.status).toBe(201);
+    }
+
+    const capped = await request(built.app)
+      .post('/oauth/keys')
+      .set('Authorization', `Bearer ${PB_TOKEN}`)
+      .send({ name: 'One too many', scopes: ['mcp:read'] });
+    expect(capped.status).toBe(400);
+    expect(capped.body).toMatchObject({ error: 'invalid_request' });
+    expect(capped.body.message).toContain('at most 20 active API keys');
   });
 
   it('authenticates an API key on the MCP endpoint', async () => {

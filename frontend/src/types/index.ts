@@ -140,6 +140,29 @@ export interface InstanceStats {
   fields: InstanceFieldStats[];
 }
 
+export type AuditSource = 'dashboard' | 'mcp' | 'system';
+
+export interface AuditChange {
+  field: string;
+  before: unknown;
+  after: unknown;
+}
+
+export interface AuditEvent {
+  id: string;
+  created: string;
+  actor_id: string;
+  actor_label: string;
+  source: AuditSource;
+  action: string;
+  site: string;
+  site_label: string;
+  target_id: string;
+  target_label: string;
+  changes: AuditChange[];
+  metadata: Record<string, unknown>;
+}
+
 export interface SiteMember {
   id: string;
   email: string;
