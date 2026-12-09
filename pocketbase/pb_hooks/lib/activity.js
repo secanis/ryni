@@ -72,6 +72,21 @@ function tool(e) {
     }
 }
 
+// Truncate a single diff value so an oversized change can never overflow the
+// `changes` JSONField (20000 bytes) and silently drop the whole event.
+// null/undefined pass through untouched; strings longer than 500 chars are
+// sliced to 500; other values are JSON-stringified and, when the result
+// exceeds 500 chars, replaced by that string sliced to 500. Small values keep
+// their native shape (string/array/object) exactly as before.
+function clip(value) {
+    if (value == null) return value;
+    if (typeof value === 'string') {
+        return value.length > 500 ? value.slice(0, 500) : value;
+    }
+    var s = JSON.stringify(value);
+    return s.length > 500 ? s.slice(0, 500) : JSON.parse(s);
+}
+
 // Field-level diff for the audit trail. Values are compared through JSON so
 // arrays/objects (allowed_origins, labels, fields) compare by value, and the
 // stored before/after are detached copies rather than record-backed values.
@@ -86,8 +101,8 @@ function diff(original, record, fields) {
         if (bs === as) continue;
         out.push({
             field: f,
-            before: JSON.parse(bs === undefined ? 'null' : bs),
-            after: JSON.parse(as === undefined ? 'null' : as),
+            before: clip(before),
+            after: clip(after),
         });
     }
     return out;
@@ -154,6 +169,18 @@ function handler(e) {
         var check = access.authorizeSite(e.app, e, String(body.site));
         if (check.error) return http.replyError(e, check.error.status, check.error.message);
     }
+    // MCP read events post `site` for visibility but no `site_label`. Fill the
+    // label from the site record so the Activity page can name the site. The
+    // access check above already ran; a missing/invalid site must never break
+    // the route, so the lookup is best-effort.
+    var siteLabel = text(body.site_label, 200);
+    if (body.site && !siteLabel) {
+        try {
+            siteLabel = text(getR(e.app.findRecordById('sites', String(body.site)), 'name'), 200);
+        } catch (_) {
+            /* leave empty */
+        }
+    }
     var a = actor(e);
     var rec = writeEvent(e.app, {
         actor_id: a.id,
@@ -161,7 +188,7 @@ function handler(e) {
         source: src,
         action: action,
         site: body.site ? String(body.site) : '',
-        site_label: text(body.site_label, 200),
+        site_label: siteLabel,
         target_id: text(body.target_id, 100),
         target_label: text(body.target_label, 200),
         changes: Array.isArray(body.changes) ? body.changes.slice(0, 50) : [],

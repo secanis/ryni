@@ -124,6 +124,23 @@ describe('audit_events collection', () => {
     expect(deleted.items[0]).toMatchObject({ site: '', target_label: email });
   });
 
+  it('truncates oversized diff values instead of dropping the event', async () => {
+    const a = await createUserClient(`trunc-${rand()}`);
+    const id = rand();
+    const site = await a.pb.collection('sites').create({
+      name: `Trunc ${id}`, tracking_id: id, endpoint_slug: id, allowed_origins: [], created_by: a.userId,
+    });
+    const bigLabels = Array.from({ length: 50 }, (_, i) => `label-${String(i).padStart(2, '0')}-${'x'.repeat(40)}`);
+    expect(JSON.stringify(bigLabels).length).toBeGreaterThan(500);
+    await a.pb.collection('sites').update(site.id, { labels: bigLabels });
+    const events = await siteEvents(a.pb, `action = "site.updated" && target_id = "${site.id}"`);
+    expect(events.items.length).toBe(1);
+    const change = events.items[0].changes[0];
+    expect(change.field).toBe('labels');
+    expect(typeof change.after).toBe('string');
+    expect(change.after.length).toBeLessThanOrEqual(500);
+  });
+
   it('records no event for a no-op update', async () => {
     const a = await createUserClient(`noop-${rand()}`);
     const id = rand();
@@ -159,6 +176,25 @@ describe('audit_events collection', () => {
       }),
       400,
     );
+  });
+
+  it('fills site_label from the site when an MCP read posts only site', async () => {
+    const a = await createUserClient(`mcp-label-${rand()}`);
+    const id = rand();
+    const site = await a.pb.collection('sites').create({
+      name: `McpLabel ${id}`, tracking_id: id, endpoint_slug: id, allowed_origins: [], created_by: a.userId,
+    });
+    const res = await a.pb.send('/api/ryni/activity', {
+      method: 'POST',
+      body: { action: 'mcp.stats_visitors', source: 'mcp', site: site.id },
+    });
+    expect(res.id).toBeTruthy();
+    const list = await siteEvents(a.pb, `action = "mcp.stats_visitors" && site = "${site.id}"`);
+    const ev = list.items.find((x: any) => x.id === res.id);
+    expect(ev).toBeTruthy();
+    expect(ev.site).toBe(site.id);
+    expect(ev.site_label).toBe(site.name);
+    expect(ev.target_label).toBe('');
   });
 
   it('rejects posting activity for a site the caller cannot access', async () => {
