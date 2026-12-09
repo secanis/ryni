@@ -128,6 +128,36 @@ describe('MCP app', () => {
     expect(after.body.keys[0].revokedAt).not.toBeNull();
   });
 
+  it('records API-key create and revoke as dashboard activity', async () => {
+    const created = await request(built.app)
+      .post('/oauth/keys')
+      .set('Authorization', `Bearer ${PB_TOKEN}`)
+      .send({ name: 'Laptop', scopes: ['mcp:read'] });
+    expect(created.status).toBe(201);
+
+    const calls = (globalThis.fetch as any).mock.calls.map((c: any[]) => String(c[0]));
+    expect(calls.some((u: string) => u.endsWith('/api/ryni/activity'))).toBe(true);
+
+    const createdEvent = (globalThis.fetch as any).mock.calls
+      .filter((c: any[]) => String(c[0]).endsWith('/api/ryni/activity'))
+      .map((c: any[]) => JSON.parse(c[1].body))
+      .find((b: any) => b.action === 'apikey.created');
+    expect(createdEvent).toMatchObject({
+      source: 'dashboard',
+      target_id: created.body.apiKey.id,
+      target_label: 'Laptop',
+    });
+
+    (globalThis.fetch as any).mockClear();
+    await request(built.app)
+      .delete(`/oauth/keys/${created.body.apiKey.id}`)
+      .set('Authorization', `Bearer ${PB_TOKEN}`);
+    const after = (globalThis.fetch as any).mock.calls
+      .filter((c: any[]) => String(c[0]).endsWith('/api/ryni/activity'))
+      .map((c: any[]) => JSON.parse(c[1].body));
+    expect(after.some((b: any) => b.action === 'apikey.revoked')).toBe(true);
+  });
+
   it('authenticates an API key on the MCP endpoint', async () => {
     const created = await request(built.app)
       .post('/oauth/keys')

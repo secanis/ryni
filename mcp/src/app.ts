@@ -41,6 +41,25 @@ function jsonError(res: Response, status: number, message: string): void {
   res.status(status).json({ error: status === 401 ? 'unauthorized' : 'invalid_request', message });
 }
 
+// Activity rows for API-key changes are owned by the MCP sidecar (PocketBase
+// cannot see the key store). The human acts in the dashboard, so the source is
+// `dashboard`, and the call is best-effort: an audit failure must never fail
+// or roll back the key operation. The raw key is never part of the payload.
+async function recordActivity(
+  pbSession: PbSession,
+  userId: string,
+  payload: Record<string, unknown>,
+): Promise<void> {
+  try {
+    await pbSession.request(userId, '/api/ryni/activity', {
+      method: 'POST',
+      body: JSON.stringify({ source: 'dashboard', site: '', changes: [], ...payload }),
+    });
+  } catch {
+    // never fail the key operation
+  }
+}
+
 function originAllowed(config: Config, origin: string | undefined): boolean {
   if (!origin) return true;
   try {
@@ -174,7 +193,7 @@ export function buildApp(config: Config = loadConfig(), dbPath = config.dbPath):
     res.json({ keys: apiKeys.list(userId) });
   });
 
-  app.post('/oauth/keys', keyRateLimit, requirePbUser, (req, res) => {
+  app.post('/oauth/keys', keyRateLimit, requirePbUser, async (req, res) => {
     const parsed = keyInput.safeParse(req.body);
     if (!parsed.success) {
       jsonError(res, 400, 'invalid API key request');
@@ -187,12 +206,25 @@ export function buildApp(config: Config = loadConfig(), dbPath = config.dbPath):
       siteIds: parsed.data.siteIds ?? null,
       expiresInDays: parsed.data.expiresInDays ?? null,
     });
+    await recordActivity(pbSession, userId, {
+      action: 'apikey.created',
+      target_id: created.record.id,
+      target_label: created.record.name,
+    });
     res.status(201).json({ key: created.key, apiKey: created.record });
   });
 
-  app.delete('/oauth/keys/:id', keyRateLimit, requirePbUser, (req, res) => {
+  app.delete('/oauth/keys/:id', keyRateLimit, requirePbUser, async (req, res) => {
     const userId = (req as any).pbUser.userId as string;
-    const revoked = apiKeys.revoke(userId, String(req.params.id));
+    const id = String(req.params.id);
+    const revoked = apiKeys.revoke(userId, id);
+    if (revoked) {
+      await recordActivity(pbSession, userId, {
+        action: 'apikey.revoked',
+        target_id: id,
+        target_label: id,
+      });
+    }
     res.json({ revoked });
   });
 
