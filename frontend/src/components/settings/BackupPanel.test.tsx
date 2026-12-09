@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render } from 'solid-js/web';
 
 const mock = vi.hoisted(() => ({ send: vi.fn(), postActivityEvent: vi.fn() }));
@@ -7,6 +7,28 @@ vi.mock('~/services/pocketbase', () => ({ pb: { send: mock.send, authStore: { to
 vi.mock('~/services/activity', () => ({ postActivityEvent: mock.postActivityEvent }));
 
 import BackupPanel from './BackupPanel';
+
+// Number of GET /api/backups calls — one on mount, one after each create.
+function listGetCount(): number {
+  return mock.send.mock.calls.filter(
+    ([url, init]) =>
+      url === '/api/backups' && (init as { method?: string } | undefined)?.method === 'GET',
+  ).length;
+}
+
+function clickCreate(host: HTMLElement) {
+  const createButton = [...host.querySelectorAll('button')].find((b) =>
+    b.textContent?.includes('Create backup'),
+  );
+  expect(createButton).toBeDefined();
+  createButton!.click();
+}
+
+beforeEach(() => {
+  // The real service returns a Promise; returning undefined would make
+  // `.catch()` throw synchronously and exercise a path that cannot happen.
+  mock.postActivityEvent.mockResolvedValue({ id: 'e1' });
+});
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -50,11 +72,7 @@ describe('BackupPanel', () => {
       expect(host.textContent).toContain('No backups yet.');
     });
 
-    const createButton = [...host.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Create backup'),
-    );
-    expect(createButton).toBeDefined();
-    createButton!.click();
+    clickCreate(host);
 
     await vi.waitFor(() => {
       expect(mock.postActivityEvent).toHaveBeenCalledWith(
@@ -71,5 +89,53 @@ describe('BackupPanel', () => {
         (init as { method?: string } | undefined)?.method === 'POST',
     );
     expect(createPost?.[1]).toMatchObject({ body: { name: eventInput.target_label } });
+
+    // The audit emission must not disturb the flow: list refreshes afterwards.
+    await vi.waitFor(() => expect(listGetCount()).toBe(2));
+    expect(host.textContent).not.toContain('not a function');
+  });
+
+  it('keeps the backup flow working when the audit write fails', async () => {
+    mock.send.mockResolvedValue([]);
+    mock.postActivityEvent.mockRejectedValueOnce(new Error('audit down'));
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    render(() => <BackupPanel />, host);
+
+    await vi.waitFor(() => {
+      expect(host.textContent).toContain('No backups yet.');
+    });
+
+    clickCreate(host);
+
+    // The post-create refresh still runs and no audit error reaches the UI.
+    await vi.waitFor(() => expect(listGetCount()).toBe(2));
+    expect(mock.postActivityEvent).toHaveBeenCalledTimes(1);
+    expect(host.textContent).not.toContain('audit down');
+    expect(host.textContent).not.toContain('Backup failed');
+  });
+
+  it('emits no activity event when the backup itself fails', async () => {
+    mock.send
+      .mockResolvedValueOnce([]) // initial list on mount
+      .mockRejectedValueOnce(new Error('create failed')); // POST /api/backups
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    render(() => <BackupPanel />, host);
+
+    await vi.waitFor(() => {
+      expect(host.textContent).toContain('No backups yet.');
+    });
+
+    clickCreate(host);
+
+    await vi.waitFor(() => {
+      expect(host.textContent).toContain('create failed');
+    });
+    expect(mock.postActivityEvent).not.toHaveBeenCalled();
+    // No refresh after a failed create: only the mount-time list call.
+    expect(listGetCount()).toBe(1);
   });
 });
