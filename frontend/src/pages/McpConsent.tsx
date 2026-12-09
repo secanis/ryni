@@ -23,6 +23,7 @@ export default function McpConsent() {
   const [context, setContext] = createSignal<ConsentContext | null>(null);
   const [error, setError] = createSignal('');
   const [started, setStarted] = createSignal(false);
+  const [submitting, setSubmitting] = createSignal(false);
 
   const next = () => `${window.location.pathname}${window.location.search}`;
   const loginUrl = () => `/login?next=${encodeURIComponent(next())}`;
@@ -58,6 +59,35 @@ export default function McpConsent() {
       setContext(body as ConsentContext);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authorization request failed');
+    }
+  }
+
+  async function decide(kind: 'confirm' | 'deny') {
+    const ctx = context();
+    if (!ctx || submitting()) return;
+    setSubmitting(true);
+    setError('');
+    try {
+      // The POST answers with the client redirect URL rather than a 3xx: our
+      // CSP sets `form-action 'self'`, which blocks a form navigation to the
+      // client's cross-origin redirect_uri. Navigate from script instead.
+      const response = await fetch(`/oauth/consent/${kind}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ request_id: ctx.requestId, csrf: ctx.csrf }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(body?.message || `Authorization request failed (${response.status})`);
+      }
+      if (typeof body?.redirect !== 'string') {
+        throw new Error('Authorization request failed: missing redirect');
+      }
+      window.location.assign(body.redirect);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Authorization request failed');
+      setSubmitting(false);
     }
   }
 
@@ -101,26 +131,22 @@ export default function McpConsent() {
                   </ul>
                   <p class="text-xs text-muted">Signed in as {auth.user()?.email}.</p>
                   <div class="flex gap-2">
-                    <form method="post" action="/oauth/consent/confirm" class="flex-1">
-                      <input type="hidden" name="request_id" value={ctx().requestId} />
-                      <input type="hidden" name="csrf" value={ctx().csrf} />
-                      <button
-                        type="submit"
-                        class="w-full bg-accent text-accent-fg rounded-radius-sm px-4 py-2"
-                      >
-                        Allow
-                      </button>
-                    </form>
-                    <form method="post" action="/oauth/consent/deny" class="flex-1">
-                      <input type="hidden" name="request_id" value={ctx().requestId} />
-                      <input type="hidden" name="csrf" value={ctx().csrf} />
-                      <button
-                        type="submit"
-                        class="w-full border border-border rounded-radius-sm px-4 py-2 text-text hover:bg-surface-2"
-                      >
-                        Deny
-                      </button>
-                    </form>
+                    <button
+                      type="button"
+                      onClick={() => void decide('confirm')}
+                      disabled={submitting()}
+                      class="flex-1 bg-accent text-accent-fg rounded-radius-sm px-4 py-2 disabled:opacity-60"
+                    >
+                      Allow
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void decide('deny')}
+                      disabled={submitting()}
+                      class="flex-1 border border-border rounded-radius-sm px-4 py-2 text-text hover:bg-surface-2 disabled:opacity-60"
+                    >
+                      Deny
+                    </button>
                   </div>
                 </>
               )}

@@ -168,20 +168,10 @@ export class ConsentService {
     // response, and setting a cookie after that throws ERR_HTTP_HEADERS_SENT.
     this.deleteSession(session.id, res);
     try {
-      await this.oauth.authenticate(
-        client,
-        {
-          redirectUri: data.redirectUri,
-          codeChallenge: data.codeChallenge,
-          scopes: data.scopes,
-          state: data.state,
-          resource: data.resource ? new URL(data.resource) : undefined,
-        },
-        session.user_id,
-        res,
-      );
+      const redirect = await this.authenticate(client, data, session.user_id);
+      res.json({ redirect });
     } catch (error) {
-      this.redirectError(res, data, error);
+      res.json({ redirect: this.errorRedirectUrl(data, error) });
     }
   };
 
@@ -198,8 +188,44 @@ export class ConsentService {
     target.searchParams.set('error_description', 'The user denied the request');
     if (data.state) target.searchParams.set('state', data.state);
     if (this.oauth.issuerUrl) target.searchParams.set('iss', this.oauth.issuerUrl.href);
-    res.redirect(302, target.toString());
+    res.json({ redirect: target.toString() });
   };
+
+  /**
+   * Runs the authorization step and returns the client redirect URL.
+   *
+   * `OAuthServer.authenticate()` finishes by redirecting the response, but the
+   * consent page is served under `Content-Security-Policy: form-action 'self'`.
+   * A form submission that ends in a 3xx to the client's cross-origin
+   * redirect_uri is blocked by the browser, so the SPA reads the URL from the
+   * JSON body and navigates itself (navigations are not covered by
+   * form-action).
+   */
+  private async authenticate(
+    client: Parameters<OAuthServer['authenticate']>[0],
+    data: ConsentData,
+    userId: string,
+  ): Promise<string> {
+    let redirect = '';
+    await this.oauth.authenticate(
+      client,
+      {
+        redirectUri: data.redirectUri,
+        codeChallenge: data.codeChallenge,
+        scopes: data.scopes,
+        state: data.state,
+        resource: data.resource ? new URL(data.resource) : undefined,
+      },
+      userId,
+      {
+        redirect: (url: string) => {
+          redirect = url;
+        },
+      } as unknown as Response,
+    );
+    if (!redirect) throw new Error('authorization did not produce a redirect');
+    return redirect;
+  }
 
   private validateParams(input: Record<string, string>) {
     for (const key of ['client_id', 'redirect_uri', 'code_challenge'] as const) {
@@ -236,7 +262,7 @@ export class ConsentService {
     res.clearCookie(COOKIE, { path: '/oauth/consent' });
   }
 
-  private redirectError(res: Response, data: ConsentData, error: unknown): void {
+  private errorRedirectUrl(data: ConsentData, error: unknown): string {
     const target = new URL(data.redirectUri);
     if (error instanceof OAuthError) {
       target.searchParams.set('error', error.errorCode);
@@ -246,6 +272,6 @@ export class ConsentService {
     }
     if (data.state) target.searchParams.set('state', data.state);
     if (this.oauth.issuerUrl) target.searchParams.set('iss', this.oauth.issuerUrl.href);
-    res.redirect(302, target.toString());
+    return target.toString();
   }
 }

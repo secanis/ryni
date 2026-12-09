@@ -345,8 +345,13 @@ describe('MCP app', () => {
       csrf: start.body.csrf,
       request_id: start.body.requestId,
     });
-    expect(confirm.status).toBe(302);
-    const location = new URL(confirm.headers.location as string);
+    // Responds with the client redirect URL instead of a 3xx: the browser page
+    // is subject to `form-action 'self'`, which blocks a form-driven navigation
+    // to the cross-origin redirect_uri. The SPA performs the navigation itself.
+    expect(confirm.status).toBe(200);
+    expect(typeof confirm.body.redirect).toBe('string');
+    const location = new URL(confirm.body.redirect);
+    expect(location.origin).toBe('http://localhost:12345');
     expect(location.searchParams.get('state')).toBe('abc');
     const code = location.searchParams.get('code');
     expect(code).toBeTruthy();
@@ -391,5 +396,44 @@ describe('MCP app', () => {
         },
       });
     expect(mcp.status).toBe(200);
+  });
+
+  it('returns the denial redirect URL instead of redirecting the form', async () => {
+    const client = await request(built.app)
+      .post('/oauth/register')
+      .send({
+        client_name: 'Deny client',
+        redirect_uris: ['http://localhost:23456/callback'],
+        token_endpoint_auth_method: 'none',
+        grant_types: ['authorization_code'],
+      });
+    expect(client.status).toBe(201);
+
+    const { challenge } = pkce();
+    const agent = request.agent(built.app);
+    const start = await agent.post('/oauth/consent/start').send({
+      pbToken: PB_TOKEN,
+      params: {
+        client_id: client.body.client_id,
+        redirect_uri: 'http://localhost:23456/callback',
+        response_type: 'code',
+        code_challenge: challenge,
+        code_challenge_method: 'S256',
+        scope: 'mcp:read',
+        state: 'deny-state',
+      },
+    });
+    expect(start.status).toBe(200);
+
+    const deny = await agent.post('/oauth/consent/deny').type('form').send({
+      csrf: start.body.csrf,
+      request_id: start.body.requestId,
+    });
+    expect(deny.status).toBe(200);
+    const location = new URL(deny.body.redirect);
+    expect(location.origin).toBe('http://localhost:23456');
+    expect(location.searchParams.get('error')).toBe('access_denied');
+    expect(location.searchParams.get('state')).toBe('deny-state');
+    expect(location.searchParams.get('code')).toBeNull();
   });
 });
