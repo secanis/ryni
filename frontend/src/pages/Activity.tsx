@@ -103,7 +103,7 @@ export default function Activity() {
             <input
               type="text"
               value={actor()}
-              placeholder="Actor id or email"
+              placeholder="Actor id"
               onInput={(e) => applyFilter(setActor, e.currentTarget.value)}
               class="bg-bg border border-border rounded-radius-sm px-3 py-2 text-sm"
             />
