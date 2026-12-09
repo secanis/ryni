@@ -193,7 +193,7 @@ export function buildApp(config: Config = loadConfig(), dbPath = config.dbPath):
     res.json({ keys: apiKeys.list(userId) });
   });
 
-  app.post('/oauth/keys', keyRateLimit, requirePbUser, async (req, res) => {
+  app.post('/oauth/keys', keyRateLimit, requirePbUser, (req, res) => {
     const parsed = keyInput.safeParse(req.body);
     if (!parsed.success) {
       jsonError(res, 400, 'invalid API key request');
@@ -206,7 +206,9 @@ export function buildApp(config: Config = loadConfig(), dbPath = config.dbPath):
       siteIds: parsed.data.siteIds ?? null,
       expiresInDays: parsed.data.expiresInDays ?? null,
     });
-    await recordActivity(pbSession, userId, {
+    // Fire-and-forget: a slow or failing audit write must neither delay nor
+    // fail the key response, and recordActivity swallows its own errors.
+    void recordActivity(pbSession, userId, {
       action: 'apikey.created',
       target_id: created.record.id,
       target_label: created.record.name,
@@ -214,12 +216,12 @@ export function buildApp(config: Config = loadConfig(), dbPath = config.dbPath):
     res.status(201).json({ key: created.key, apiKey: created.record });
   });
 
-  app.delete('/oauth/keys/:id', keyRateLimit, requirePbUser, async (req, res) => {
+  app.delete('/oauth/keys/:id', keyRateLimit, requirePbUser, (req, res) => {
     const userId = (req as any).pbUser.userId as string;
     const id = String(req.params.id);
     const revoked = apiKeys.revoke(userId, id);
     if (revoked) {
-      await recordActivity(pbSession, userId, {
+      void recordActivity(pbSession, userId, {
         action: 'apikey.revoked',
         target_id: id,
         target_label: id,
@@ -291,6 +293,19 @@ export function buildApp(config: Config = loadConfig(), dbPath = config.dbPath):
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'not_found' });
+  });
+
+  // Synchronous route handlers let Express 4 catch their throws, but left
+  // unhandled they surface as an HTML 500 (or a process crash if a handler is
+  // ever made async again). Answer with JSON instead.
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (res.headersSent) return;
+    if (error instanceof AuthError) {
+      jsonError(res, error.status, error.message);
+      return;
+    }
+    console.error('[app] unhandled error:', error instanceof Error ? error.message : error);
+    res.status(500).json({ error: 'internal', message: 'internal server error' });
   });
 
   return {
