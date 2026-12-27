@@ -48,7 +48,7 @@ WORKDIR /app
 COPY --from=download /download/pocketbase /app/pocketbase
 
 ARG RYNI_VERSION=dev
-ARG RYNI_COMMIT=local
+ARG RYNI_COMMIT=unknown
 ENV RYNI_VERSION=${RYNI_VERSION} RYNI_COMMIT=${RYNI_COMMIT}
 
 COPY pb_migrations /app/pb_migrations

@@ -15,7 +15,7 @@ running and on which versions.
   fallback `dev`), `build` (7-char `RYNI_COMMIT`, fallback `unknown`),
   `deployment` (`RYNI_DEPLOYMENT`, else `helm` in Kubernetes, else `bare`).
   No `activeUsers`, no custom declared fields, no site or user data.
-- Trigger: backend PocketBase hooks only. Daily cron at 04:17 UTC plus a
+- Trigger: backend PocketBase hooks only. Daily cron at 04:17 server time (UTC in container images) plus a
   minute boot cron guarded by a 20 h minimum interval. A configured instance
   pings shortly after boot; repeated restarts within 20 h do not. Failed
   attempts are throttled in memory and logged, never thrown.

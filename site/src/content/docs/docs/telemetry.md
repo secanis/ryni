@@ -32,10 +32,11 @@ https://stats.secanis.ch/i/nvwjqfjw
 | `deployment` | `helm`, `docker` or `bare` (from `RYNI_DEPLOYMENT`, else detected). |
 
 No site names, tracking ids, URLs, hostnames, admin or user data, page views,
-instance pings or other analytics data are sent. Rýni stores no IP addresses.
+pings received from tracked applications or other analytics data are sent.
+Rýni stores no IP addresses.
 
 The ping is sent shortly after boot (at most once per 20 hours) and daily at
-04:17 UTC. An instance is considered configured only after at least one site
+04:17 server local time (UTC in the container images). An instance is considered configured only after at least one site
 or regular user exists; a fresh empty install does not ping. Failed pings are
 logged and swallowed, never retried in a loop.
 

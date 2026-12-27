@@ -17,6 +17,8 @@ const ADMIN_PASSWORD = 'admin12345678test';
 const PORT_A = 18091;
 const PORT_B = 18092;
 const PORT_C = 18093;
+const PORT_D = 18094;
+const PORT_E = 18095;
 
 const CLI = (() => {
   try {
@@ -116,6 +118,15 @@ async function waitPastMinuteBoundary(): Promise<void> {
   await sleep(nextMinute - now + 1500);
 }
 
+async function waitUntil(fn: () => boolean | Promise<boolean>, timeoutMs = 15000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await fn()) return;
+    await sleep(250);
+  }
+  throw new Error(`condition not met within ${timeoutMs}ms`);
+}
+
 async function postPing(port: number, force: boolean, token: string): Promise<{ status: number; body: any }> {
   const res = await fetch(`http://127.0.0.1:${port}/api/ryni/telemetry/ping`, {
     method: 'POST',
@@ -137,6 +148,8 @@ describe('RÝNI telemetry: POST /api/ryni/telemetry/ping', () => {
   let pbA: PocketBase;
   let pbB: PocketBase;
   let pbC: PocketBase;
+  let pbD: PocketBase;
+  let pbE: PocketBase;
 
   beforeAll(async () => {
     await startMock();
@@ -154,10 +167,18 @@ describe('RÝNI telemetry: POST /api/ryni/telemetry/ping', () => {
     });
     pbC = await launchPB(`ryni-telemetry-C-${suffix}`, PORT_C, {
       RYNI_TELEMETRY_ENDPOINT: endpoint,
-      RYNI_VERSION: '',
-      RYNI_COMMIT: '',
-      RYNI_DEPLOYMENT: '',
     });
+    pbD = await launchPB(`ryni-telemetry-D-${suffix}`, PORT_D, {
+      RYNI_VERSION: 'v9.9.9-auto',
+      RYNI_COMMIT: 'abcdef0123456789',
+      RYNI_DEPLOYMENT: 'helm',
+      RYNI_TELEMETRY_ENDPOINT: endpoint,
+    });
+    pbE = await launchPB(`ryni-telemetry-E-${suffix}`, PORT_E, {
+      RYNI_TELEMETRY_ENDPOINT: 'http://127.0.0.1:1',
+    });
+    // D already has a site before the boot cron tick, so it must auto-ping.
+    await pbD.collection('sites').create(siteBody('D'));
     await waitPastMinuteBoundary();
   }, 600_000);
 
@@ -165,6 +186,47 @@ describe('RÝNI telemetry: POST /api/ryni/telemetry/ping', () => {
     cleanupContainers();
     await stopMock();
   }, 60_000);
+
+  describe('E — in-memory attempt throttle', () => {
+    it('failed first non-forced ping is not retried immediately, last_ping stays empty', async () => {
+      await pbE.collection('sites').create(siteBody('E'));
+      const first = await postPing(PORT_E, false, pbE.authStore.token);
+      expect(first.status).toBe(200);
+      expect(first.body.ok).toBe(false);
+
+      const second = await postPing(PORT_E, false, pbE.authStore.token);
+      expect(second.status).toBe(200);
+      expect(second.body).toMatchObject({ ok: true, skipped: 'recent' });
+
+      const list = await pbE.collection('instance_settings').getList(1, 1);
+      expect(list.items.length).toBe(1);
+      expect(list.items[0].telemetry_last_ping || '').toBe('');
+    });
+  });
+
+  describe('D — boot cron auto-ping', () => {
+    it('pings automatically after boot with a configured instance, then throttles recent', async () => {
+      await waitUntil(() => received.some((p) => p.version === 'v9.9.9-auto'));
+      const auto = received.filter((p) => p.version === 'v9.9.9-auto');
+      expect(auto.length).toBe(1);
+      expect(auto[0]).toEqual({
+        instance_id: expect.stringMatching(/^[0-9a-f]{32}$/),
+        version: 'v9.9.9-auto',
+        build: 'abcdef0',
+        deployment: 'helm',
+      });
+
+      const list = await pbD.collection('instance_settings').getList(1, 1);
+      expect(list.items.length).toBe(1);
+      expect(String(list.items[0].telemetry_last_ping || '')).not.toBe('');
+
+      const before = received.length;
+      const recent = await postPing(PORT_D, false, pbD.authStore.token);
+      expect(recent.status).toBe(200);
+      expect(recent.body).toMatchObject({ ok: true, skipped: 'recent' });
+      expect(received.length).toBe(before);
+    });
+  });
 
   describe('A — main container: payload shape, opt-out, endpoint failure', () => {
     let siteId = '';

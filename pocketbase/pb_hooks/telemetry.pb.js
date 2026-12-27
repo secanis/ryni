@@ -3,7 +3,8 @@
 // RÝNI — anonymous instance telemetry.
 //
 // Two cron jobs (JSVM has no setTimeout/setInterval):
-//   - daily: forced ping once a day at 04:17 (force bypasses the recent guard).
+//   - daily: forced ping once a day at 04:17 server local time (UTC in the
+//            container images; force bypasses the recent guard).
 //   - boot:  every minute, guarded by a 20 h min-interval so a freshly deployed
 //            instance pings once shortly after boot and then stays quiet.
 // Plus a manual, superuser-only route for operators to rotate the instance id.
