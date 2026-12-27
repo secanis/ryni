@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import SiteLabels from './SiteLabels';
 
 function mount(labels: string[]) {

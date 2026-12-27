@@ -57,7 +57,6 @@ async function loadUsers(): Promise<void> {
   } catch {
     // Non-superusers can't read `_superusers`; the page is gated to them, but
     // stay resilient and just show the regular users.
-    admins = [];
   }
   // OAuth2/OIDC logins are recorded in `_externalAuths` (recordRef → user id).
   // Anything with a link is non-local; the rest authenticate with a password.

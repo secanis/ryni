@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 
 const mock = vi.hoisted(() => ({
   list: vi.fn(),
@@ -79,8 +80,8 @@ describe('ApiKeysPanel', () => {
     await vi.waitFor(() => expect(host.querySelector('input')).not.toBeNull());
     const input = host.querySelector('input') as HTMLInputElement;
     input.value = 'CI';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    host.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    input.dispatchEvent(new Event('input', { bubbles: true })); flush();
+    host.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); flush();
 
     await vi.waitFor(() => expect(host.textContent).toContain('ryni_pat_abc123_secret'));
     expect(host.textContent).toContain('shown only once');

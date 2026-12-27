@@ -1,6 +1,6 @@
 import { createSignal, For, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
-import { ChevronDown, LogOut, Monitor, Moon, Sun } from 'lucide-solid';
+import { ChevronDown, LogOut, Monitor, Moon, Sun } from '@lucide/solid';
 import { auth } from '~/stores/auth';
 import { themeStore, type ThemeMode } from '~/stores/theme';
 
@@ -41,7 +41,7 @@ export default function UserMenu() {
         onClick={() => setOpen((o) => !o)}
         class="flex items-center gap-2 px-2 py-1 rounded-radius-sm hover:bg-surface-2 transition-colors"
         aria-haspopup="menu"
-        aria-expanded={open()}
+        aria-expanded={open() ? 'true' : 'false'}
       >
         <div class="w-7 h-7 rounded-full bg-gradient-to-br from-accent-3 to-accent-2 flex items-center justify-center text-white text-xs font-medium">
           {initials()}

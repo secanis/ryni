@@ -1,5 +1,5 @@
 import { createSignal, Show } from 'solid-js';
-import { Download } from 'lucide-solid';
+import { Download } from '@lucide/solid';
 
 // Chart-card menu: save the rendered views chart as a PNG or JPG.
 export default function ChartExportMenu(props: {
@@ -14,7 +14,7 @@ export default function ChartExportMenu(props: {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
-        aria-expanded={open()}
+        aria-expanded={open() ? 'true' : 'false'}
         class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-radius-sm text-xs border border-border"
       >
         <Download size={13} />

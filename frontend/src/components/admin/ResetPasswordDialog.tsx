@@ -1,5 +1,5 @@
 import { createSignal, Show } from 'solid-js';
-import { RefreshCw, X } from 'lucide-solid';
+import { RefreshCw, X } from '@lucide/solid';
 import { adminStore } from '~/stores/admin';
 import { generatePassword } from '~/utils/password';
 import { pbErrorMessage } from '~/utils/pbError';
@@ -61,7 +61,7 @@ export default function ResetPasswordDialog(props: { user: UserRow; onClose: () 
                 <label class="block text-sm mb-1">New password</label>
                 <div class="flex items-center gap-2">
                   <input
-                    readOnly
+                    readonly
                     value={password()}
                     class="w-full border border-border rounded-radius-sm px-3 py-2 bg-surface dark:bg-surface-2 font-mono"
                   />

@@ -1,5 +1,5 @@
-import { createSignal, For, onMount, Show } from 'solid-js';
-import { Download, RotateCcw, Trash2, TriangleAlert, Upload } from 'lucide-solid';
+import { createSignal, For, onSettled, Show } from 'solid-js';
+import { Download, RotateCcw, Trash2, TriangleAlert, Upload } from '@lucide/solid';
 import { postActivityEvent } from '~/services/activity';
 import { pb } from '~/services/pocketbase';
 import { backupDownloadUrl } from '~/utils/backupDownloadUrl';
@@ -29,7 +29,7 @@ export default function BackupPanel() {
     setBackups(await listBackups());
   }
 
-  onMount(() => {
+  onSettled(() => {
     void load();
   });
 

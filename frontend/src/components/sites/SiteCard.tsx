@@ -1,4 +1,4 @@
-import { createSignal, onMount, Show } from 'solid-js';import { useNavigate } from '@solidjs/router';
+import { createSignal, onSettled, Show } from 'solid-js';import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import type { InstancePoint, SeriesPoint, Site } from '~/types';
 import CopyButton from '~/components/ui/CopyButton';
@@ -25,7 +25,7 @@ export default function SiteCard(props: { site: Site }) {
 
   const isInstance = () => props.site.kind === 'instance';
 
-  onMount(() => {
+  onSettled(() => {
     const range = {
       from: new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString(),
       to: new Date().toISOString(),

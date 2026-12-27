@@ -1,5 +1,5 @@
 import { createSignal, Show } from 'solid-js';
-import { MoreHorizontal } from 'lucide-solid';
+import { MoreHorizontal } from '@lucide/solid';
 
 // Header "More" menu holding the rare site-setup actions (tracking code,
 // campaign links, disclosure preview) so they don't crowd the primary cluster.
@@ -19,7 +19,7 @@ export default function SiteActionsMenu(props: {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
-        aria-expanded={open()}
+        aria-expanded={open() ? 'true' : 'false'}
         class="inline-flex items-center gap-1.5 px-3 py-1 rounded-radius-sm text-sm border border-border"
       >
         <MoreHorizontal size={15} />

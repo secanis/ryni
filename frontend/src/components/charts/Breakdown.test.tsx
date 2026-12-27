@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import Breakdown from './Breakdown';
 import type { Breakdown as BreakdownItem } from '~/types';
 
@@ -30,10 +31,10 @@ describe('Breakdown', () => {
   it('expands to show all items and back again', () => {
     const host = renderCard();
     const btn = () => [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('more') || b.textContent?.includes('less'));
-    btn()?.click();
+    btn()?.click(); flush();
     expect(host.querySelectorAll('li')).toHaveLength(8);
     expect(btn()?.textContent?.trim()).toBe('Show less');
-    btn()?.click();
+    btn()?.click(); flush();
     expect(host.querySelectorAll('li')).toHaveLength(5);
   });
 
@@ -61,7 +62,7 @@ describe('Breakdown', () => {
     render(() => <Breakdown title="Pages" items={Array.from({ length: 9 }, (_, i) => ({ value: `p${i}`, count: 9 - i }))} />, host);
     // expand past the default 5 visible items to see the 9th (wrap) bar
     const more = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('more'));
-    more?.click();
+    more?.click(); flush();
     const fills = [...host.querySelectorAll('div[style*="--series-"]')];
     expect(fills.length).toBe(9);
     expect(fills[0].getAttribute('style')).not.toBe(fills[1].getAttribute('style'));

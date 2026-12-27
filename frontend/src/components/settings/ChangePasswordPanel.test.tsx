@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { ClientResponseError } from 'pocketbase';
 
 const mock = vi.hoisted(() => ({
@@ -48,7 +49,7 @@ function setValue(host: HTMLElement, id: string, value: string) {
   const input = host.querySelector(`#${id}`) as HTMLInputElement;
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
   setter?.call(input, value);
-  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('input', { bubbles: true })); flush();
 }
 
 function fill(host: HTMLElement, current: string, next: string, confirm = next) {
@@ -58,7 +59,7 @@ function fill(host: HTMLElement, current: string, next: string, confirm = next) 
 }
 
 function submit(host: HTMLElement) {
-  host.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  host.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); flush();
 }
 
 describe('ChangePasswordPanel', () => {

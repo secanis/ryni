@@ -1,4 +1,4 @@
-import { createSignal, onMount, Show } from 'solid-js';
+import { createSignal, onSettled, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { auth } from '~/stores/auth';
 import { pb } from '~/services/pocketbase';
@@ -23,16 +23,18 @@ export default function Login() {
 
   // SSO discovery is best-effort: the local email/password login must keep
   // working even when the auth-methods endpoint is unreachable.
-  onMount(async () => {
-    setNotice(takeLoginNotice());
-    try {
-      const methods = await pb.collection('users').listAuthMethods();
-      if (!methods.oauth2?.enabled) return;
-      const provider = methods.oauth2.providers.find((p) => p.name === 'oidc');
-      if (provider) setSsoName(provider.displayName || 'SSO');
-    } catch {
-      /* ignore — no SSO button */
-    }
+  onSettled(() => {
+    void Promise.resolve().then(async () => {
+      setNotice(takeLoginNotice());
+      try {
+        const methods = await pb.collection('users').listAuthMethods();
+        if (!methods.oauth2?.enabled) return;
+        const provider = methods.oauth2.providers.find((p) => p.name === 'oidc');
+        if (provider) setSsoName(provider.displayName || 'SSO');
+      } catch {
+        /* ignore — no SSO button */
+      }
+    });
   });
 
   async function onSubmit(e: Event) {

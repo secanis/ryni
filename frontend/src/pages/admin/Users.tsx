@@ -1,5 +1,5 @@
-import { createSignal, For, onMount, Show } from 'solid-js';
-import { KeyRound, Pencil, Trash2, UserPlus } from 'lucide-solid';
+import { createSignal, For, onSettled, Show } from 'solid-js';
+import { KeyRound, Pencil, Trash2, UserPlus } from '@lucide/solid';
 import { auth } from '~/stores/auth';
 import { adminStore, type UserRow } from '~/stores/admin';
 import UserDialog from '~/components/admin/UserDialog';
@@ -10,7 +10,7 @@ export default function Users() {
   const [editing, setEditing] = createSignal<UserRow | null>(null);
   const [resetting, setResetting] = createSignal<UserRow | null>(null);
 
-  onMount(() => {
+  onSettled(() => {
     if (auth.isSuperuser()) {
       void adminStore.loadUsers();
       void adminStore.loadSites();

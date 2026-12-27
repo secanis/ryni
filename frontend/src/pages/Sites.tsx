@@ -1,11 +1,11 @@
-import { createMemo, For, Show, onMount } from 'solid-js';
+import { createMemo, For, Show, onSettled } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { sitesStore } from '~/stores/sites';
 import SiteCard from '~/components/sites/SiteCard';
 
 export default function Sites() {
   const navigate = useNavigate();
-  onMount(() => {
+  onSettled(() => {
     void sitesStore.load();
   });
 

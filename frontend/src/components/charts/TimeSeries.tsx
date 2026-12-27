@@ -1,4 +1,4 @@
-import { For, Show, createMemo, createSignal, createUniqueId, onCleanup, onMount } from 'solid-js';
+import { For, Show, createMemo, createSignal, createUniqueId, onSettled } from 'solid-js';
 import type { SeriesPoint } from '~/types';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -156,11 +156,11 @@ function FullSeries(props: {
   let host: HTMLDivElement | undefined;
   const uid = createUniqueId();
 
-  onMount(() => {
+  onSettled(() => {
     const measure = () => setWidth(host?.clientWidth || 600);
     measure();
     window.addEventListener('resize', measure);
-    onCleanup(() => window.removeEventListener('resize', measure));
+    return () => window.removeEventListener('resize', measure);
   });
 
   const H = 192;

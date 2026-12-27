@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from 'vitest';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 
 const mock = vi.hoisted(() => ({
   fetch: vi.fn(),

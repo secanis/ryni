@@ -1,5 +1,5 @@
 import { createSignal, Show, untrack } from 'solid-js';
-import { RefreshCw, X } from 'lucide-solid';
+import { RefreshCw, X } from '@lucide/solid';
 import { adminStore } from '~/stores/admin';
 import { generatePassword } from '~/utils/password';
 import { pbErrorMessage } from '~/utils/pbError';
@@ -101,7 +101,7 @@ export default function UserDialog(props: {
               <div>
                 <label class="block text-sm mb-1">Initial password</label>
                 <div class="flex items-center gap-2">
-                  <input readOnly value={password()} class={`${field} font-mono`} />
+                  <input readonly value={password()} class={`${field} font-mono`} />
                   <button
                     type="button"
                     onClick={() => setPassword(generatePassword())}

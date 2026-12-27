@@ -66,7 +66,7 @@ export default function Setup() {
             id="password"
             type="password"
             autocomplete="new-password"
-            minLength={MIN_PASSWORD_LENGTH}
+            minlength={MIN_PASSWORD_LENGTH}
             value={password()}
             onInput={(e) => setPassword(e.currentTarget.value)}
             class="w-full border border-border rounded-radius-sm px-3 py-2 bg-surface dark:bg-surface-2"

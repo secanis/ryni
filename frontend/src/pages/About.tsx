@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js';
-import { Box, Calendar, Code, Globe, Hash, Info, Package } from 'lucide-solid';
+import { Box, Calendar, Code, Globe, Hash, Info, Package } from '@lucide/solid';
 import { auth } from '~/stores/auth';
 import { REPOSITORY, buildInfo, commitUrl, formatBuildTime, shortCommit } from '~/utils/version';
 
@@ -46,7 +46,7 @@ const DEPENDENCIES: Dependency[] = [
     role: 'Frontend',
   },
   {
-    name: 'lucide-solid',
+    name: '@lucide/solid',
     description: 'Icon set (SolidJS bindings)',
     license: 'ISC',
     url: 'https://lucide.dev',

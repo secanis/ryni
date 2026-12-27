@@ -1,4 +1,4 @@
-import { createSignal, onMount } from 'solid-js';
+import { createSignal, onSettled } from 'solid-js';
 import { pb } from '~/services/pocketbase';
 import CopyButton from '~/components/ui/CopyButton';
 
@@ -48,13 +48,15 @@ export default function OidcForm() {
     setHasSecret(!!cfg.hasSecret);
   }
 
-  onMount(async () => {
-    try {
-      const res = (await pb.send('/api/ryni/oidc', { method: 'GET' })) as OidcResponse;
-      applyConfig(res?.config);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load OIDC config');
-    }
+  onSettled(() => {
+    void Promise.resolve().then(async () => {
+      try {
+        const res = (await pb.send('/api/ryni/oidc', { method: 'GET' })) as OidcResponse;
+        applyConfig(res?.config);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load OIDC config');
+      }
+    });
   });
 
   async function onSubmit(e: Event) {
