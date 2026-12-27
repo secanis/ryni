@@ -44,6 +44,7 @@ One client script, two ways to deploy it:
 - [Instance telemetry](/docs/instance-telemetry/) — let an application report
   that it is running.
 - [Configuration](/docs/configuration/) — environment variables.
+- [Telemetry](/docs/telemetry/) — what Rýni reports about itself and opt-out.
 - [Privacy & GDPR](/docs/privacy/) — tracking tiers, device storage, and
   disclosure copy.
 - [Helm](/docs/helm/) — install on Kubernetes.

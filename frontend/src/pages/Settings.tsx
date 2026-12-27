@@ -5,6 +5,7 @@ import ChangePasswordPanel from '~/components/settings/ChangePasswordPanel';
 import OidcForm from '~/components/settings/OidcForm';
 import BackupPanel from '~/components/settings/BackupPanel';
 import McpPanel from '~/components/settings/McpPanel';
+import TelemetryPanel from '~/components/settings/TelemetryPanel';
 
 type Tab = 'apiKeys' | 'password' | 'oidc' | 'backup';
 
@@ -30,6 +31,7 @@ export default function Settings() {
 
       <Show when={auth.isSuperuser()}>
         <McpPanel />
+        <TelemetryPanel />
       </Show>
 
       <div class="flex gap-1 border-b border-border">

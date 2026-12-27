@@ -16,6 +16,9 @@ description: Environment variables that configure a Rýni instance.
 | `MCP_SECRET_KEY` | 32 ASCII chars encrypting stored PocketBase tokens |
 | `MCP_API_KEY_PEPPER` | Pepper for API-key hashes |
 | `RYNI_ACTIVITY_RETENTION_DAYS` | Activity/audit retention in days (default `90`) |
+| `RYNI_TELEMETRY` | Anonymous telemetry. Unset = UI setting decides. `0`/`false`/`no`/`off` = disabled, overriding the UI toggle. |
+| `RYNI_TELEMETRY_ENDPOINT` | Telemetry ping URL. Default `https://stats.secanis.ch/i/nvwjqfjw`. |
+| `RYNI_DEPLOYMENT` | Deployment kind in the ping: `helm`, `docker` or `bare`. Default `helm` in Kubernetes, else `bare` (Compose sets `docker`). |
 | `FRONTEND_PORT` / `PB_HOST_PORT` | Host ports for the Compose stack |
 
 Set these in your `.env` (Docker Compose) or as container environment
@@ -23,4 +26,5 @@ variables (Helm/values.yaml).
 
 MCP settings (`RYNI_MCP_ENABLED`, `RYNI_MCP_URL`) are normally managed by the
 Helm chart; see [MCP](/docs/mcp/) for the full endpoint, authentication and
-image setup.
+image setup. Anonymous instance telemetry is described in
+[Telemetry](/docs/telemetry/).

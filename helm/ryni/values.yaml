@@ -179,6 +179,13 @@ pocketbase:
   # -- Activity/audit event retention in days, passed as
   # RYNI_ACTIVITY_RETENTION_DAYS. A daily 03:00 cron prunes older rows.
   activityRetentionDays: 90
+  # -- Anonymous instance telemetry (RÝNI). Sends one daily identity/build
+  # ping with the instance id, version, commit and deployment kind. No names,
+  # URLs, site data or analytics data. Set enabled false for RYNI_TELEMETRY=0.
+  telemetry:
+    enabled: true
+  # -- Deployment kind reported in the telemetry ping.
+  deployment: helm
   # Hooks (pb_hooks/*.pb.js + pb_hooks/lib/*.js) and migrations are baked
   # into the PocketBase image; the chart does not mount them.
   # -- PB_SECRET source. EITHER supply an existing Secret (name + key),

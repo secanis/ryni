@@ -107,6 +107,7 @@ export async function startPocketBase(): Promise<PocketBase> {
         `-e PB_HTTP_ADDR=0.0.0.0:${PB_PORT} ` +
         `-e PB_SUPERUSER_EMAIL=${ADMIN_EMAIL} ` +
         `-e PB_SUPERUSER_PASSWORD=${ADMIN_PASSWORD} ` +
+        `-e RYNI_TELEMETRY=0 ` +
         `${PB_IMAGE}`,
       { encoding: 'utf8' },
     );
