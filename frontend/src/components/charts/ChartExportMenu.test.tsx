@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import ChartExportMenu from './ChartExportMenu';
 
 function mount(onExport: (type: 'png' | 'jpeg') => void) {
@@ -13,7 +14,7 @@ function click(host: HTMLElement, label: string) {
   const button = [...host.querySelectorAll('button')].find((b) =>
     b.textContent?.includes(label),
   ) as HTMLElement;
-  button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  button.dispatchEvent(new MouseEvent('click', { bubbles: true })); flush();
 }
 
 afterEach(() => {
@@ -43,7 +44,7 @@ describe('ChartExportMenu', () => {
     const host = mount(onExport);
     click(host, 'Export');
     const jpg = [...host.querySelectorAll('button')].find((b) => b.textContent === 'JPG')!;
-    jpg.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    jpg.dispatchEvent(new MouseEvent('click', { bubbles: true })); flush();
     expect(onExport).toHaveBeenCalledWith('jpeg');
     expect(host.textContent).not.toContain('JPG');
   });

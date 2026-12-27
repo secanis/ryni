@@ -1,5 +1,5 @@
-import { createSignal, onMount, Show } from 'solid-js';
-import { RefreshCw, Share2, TriangleAlert } from 'lucide-solid';
+import { createSignal, onSettled, Show } from 'solid-js';
+import { RefreshCw, Share2, TriangleAlert } from '@lucide/solid';
 import { pb } from '~/services/pocketbase';
 import CopyButton from '~/components/ui/CopyButton';
 
@@ -60,7 +60,7 @@ export default function TelemetryPanel() {
     }
   }
 
-  onMount(() => {
+  onSettled(() => {
     void load();
   });
 

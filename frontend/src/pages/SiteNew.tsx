@@ -111,7 +111,7 @@ export default function SiteNew() {
             <label class="block text-sm mb-1">Tracking id</label>
             <input
               value={trackingId()}
-              readOnly
+              readonly
               class="w-full border border-border rounded-radius-sm px-3 py-2 font-mono bg-surface-2"
             />
           </div>

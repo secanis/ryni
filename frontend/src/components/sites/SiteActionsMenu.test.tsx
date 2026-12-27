@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import SiteActionsMenu from './SiteActionsMenu';
 
 function mount(props: {
@@ -27,6 +28,7 @@ function open(host: HTMLElement) {
   (host.querySelector('button') as HTMLElement).dispatchEvent(
     new MouseEvent('click', { bubbles: true }),
   );
+  flush();
 }
 
 afterEach(() => {
@@ -52,7 +54,7 @@ describe('SiteActionsMenu', () => {
     const item = [...host.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Tracking code'),
     ) as HTMLElement;
-    item.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    item.dispatchEvent(new MouseEvent('click', { bubbles: true })); flush();
     expect(coded).toBe(1);
     expect(host.textContent).not.toContain('Tracking code');
   });
@@ -64,7 +66,7 @@ describe('SiteActionsMenu', () => {
     const item = [...host.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Export CSV'),
     ) as HTMLElement;
-    item.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    item.dispatchEvent(new MouseEvent('click', { bubbles: true })); flush();
     expect(csv).toBe(1);
     expect(host.textContent).not.toContain('Export CSV');
   });

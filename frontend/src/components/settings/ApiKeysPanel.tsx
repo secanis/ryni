@@ -1,5 +1,5 @@
-import { createSignal, For, onMount, Show } from 'solid-js';
-import { KeyRound, Trash2 } from 'lucide-solid';
+import { createSignal, For, onSettled, Show } from 'solid-js';
+import { KeyRound, Trash2 } from '@lucide/solid';
 import CopyButton from '~/components/ui/CopyButton';
 import { pb } from '~/services/pocketbase';
 import { createApiKey, listApiKeys, revokeApiKey, type ApiKey } from '~/services/apiKeys';
@@ -39,7 +39,7 @@ export default function ApiKeysPanel() {
     }
   }
 
-  onMount(() => {
+  onSettled(() => {
     void load();
   });
 

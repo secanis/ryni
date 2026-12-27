@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import type { AuditEvent } from '~/types';
 
 const state = vi.hoisted(() => ({ superuser: false, events: [] as AuditEvent[] }));

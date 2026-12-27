@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import TimeSeries from './TimeSeries';
 import type { SeriesPoint } from '~/types';
 
@@ -51,7 +52,7 @@ describe('TimeSeries', () => {
   it('shows a tooltip on hover with views and unique visitors', () => {
     const host = renderChart();
     const hit = [...host.querySelectorAll('rect')].find((r) => r.getAttribute('aria-label'));
-    hit?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }));
+    hit?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false })); flush();
     const texts = [...host.querySelectorAll('text')].map((t) => t.textContent);
     expect(texts.some((t) => t?.includes('views ·'))).toBe(true);
     expect(texts.some((t) => t?.includes('visitors'))).toBe(true);
@@ -61,7 +62,7 @@ describe('TimeSeries', () => {
     const host = renderChart([{ date: '2026-11-21', views: 5, uniqueVisitors: 2 }], false);
     const hit = [...host.querySelectorAll('rect')].find((r) => r.getAttribute('aria-label'));
     expect(hit?.getAttribute('aria-label')).toBe('2026-11-21: 5 views');
-    hit?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }));
+    hit?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false })); flush();
     const texts = [...host.querySelectorAll('text')].map((t) => t.textContent);
     expect(texts).toContain('5 views');
     expect(texts.some((t) => t?.includes('visitors'))).toBe(false);
@@ -71,7 +72,7 @@ describe('TimeSeries', () => {
     const host = renderChart([{ date: '2026-11-21', views: 5, uniqueVisitors: 2 }]);
     const hit = [...host.querySelectorAll('rect')].find((r) => r.getAttribute('aria-label'));
     expect(hit?.getAttribute('aria-label')).toBe('2026-11-21: 5 views, 2 visitors');
-    hit?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }));
+    hit?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false })); flush();
     const texts = [...host.querySelectorAll('text')].map((t) => t.textContent);
     expect(texts).toContain('5 views · 2 visitors');
   });
@@ -82,7 +83,7 @@ describe('TimeSeries', () => {
     expect(hits.length).toBeGreaterThan(0);
     expect(hits.every((r) => r.hasAttribute('data-export-hide'))).toBe(true);
 
-    hits[0].dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }));
+    hits[0].dispatchEvent(new MouseEvent('mouseenter', { bubbles: false })); flush();
     expect(host.querySelector('g[data-export-hide]')).not.toBeNull();
   });
 

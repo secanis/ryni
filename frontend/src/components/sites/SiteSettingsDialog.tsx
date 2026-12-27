@@ -1,6 +1,6 @@
 import { createSignal, Show, untrack } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
-import { Trash2 } from 'lucide-solid';
+import { Trash2 } from '@lucide/solid';
 import { sitesStore } from '~/stores/sites';
 import { disclosureModeOf, trackingModeOf } from '~/utils/privacy';
 import { parseLabels } from '~/utils/labels';

@@ -1,5 +1,5 @@
 /* @refresh reload */
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import App from './App';
 import { auth } from './stores/auth';
 import { applyTheme, themeStore } from './stores/theme';

@@ -1,5 +1,5 @@
 import { createSignal } from 'solid-js';
-import { Copy, Check } from 'lucide-solid';
+import { Copy, Check } from '@lucide/solid';
 
 // Copy-to-clipboard button: a copy icon that flashes a check on success.
 export default function CopyButton(props: { text: string; label?: string }) {

@@ -1,6 +1,6 @@
 import { createSignal, Show } from 'solid-js';
 import { ClientResponseError } from 'pocketbase';
-import { KeyRound } from 'lucide-solid';
+import { KeyRound } from '@lucide/solid';
 import { auth } from '~/stores/auth';
 import { pb } from '~/services/pocketbase';
 import { MIN_PASSWORD_LENGTH } from '~/utils/password';
@@ -193,7 +193,7 @@ export default function ChangePasswordPanel(props: Props) {
             id="new-password"
             type="password"
             autocomplete="new-password"
-            minLength={MIN_PASSWORD_LENGTH}
+            minlength={MIN_PASSWORD_LENGTH}
             value={newPassword()}
             onInput={(e) => setNewPassword(e.currentTarget.value)}
             class={field}
@@ -210,7 +210,7 @@ export default function ChangePasswordPanel(props: Props) {
             id="confirm-password"
             type="password"
             autocomplete="new-password"
-            minLength={MIN_PASSWORD_LENGTH}
+            minlength={MIN_PASSWORD_LENGTH}
             value={confirmPassword()}
             onInput={(e) => setConfirmPassword(e.currentTarget.value)}
             class={field}

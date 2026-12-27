@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import CampaignLinks from './CampaignLinks';
 
 afterEach(() => {
@@ -19,7 +20,7 @@ function type(host: HTMLElement, id: string, value: string) {
   const input = host.querySelector(`#${id}`) as HTMLInputElement;
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
   setter?.call(input, value);
-  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('input', { bubbles: true })); flush();
 }
 
 describe('CampaignLinks', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 
 vi.mock('~/services/pocketbase', () => ({
   pb: { send: vi.fn(() => Promise.reject(new Error('offline'))) },

@@ -1,4 +1,4 @@
-import { createSignal, For, onMount, Show } from 'solid-js';
+import { createSignal, For, onSettled, Show } from 'solid-js';
 import { listEvents } from '~/services/activity';
 import { sitesStore } from '~/stores/sites';
 import { auth } from '~/stores/auth';
@@ -45,7 +45,7 @@ export default function Activity() {
     void load();
   }
 
-  onMount(() => {
+  onSettled(() => {
     void sitesStore.load();
     void load();
   });

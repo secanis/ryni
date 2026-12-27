@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 
 const mock = vi.hoisted(() => ({
   send: vi.fn(),
@@ -37,11 +38,11 @@ function inputByLabel(host: HTMLElement, label: string): HTMLInputElement {
 function setValue(input: HTMLInputElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
   setter?.call(input, value);
-  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('input', { bubbles: true })); flush();
 }
 
 function submit(host: HTMLElement) {
-  host.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  host.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); flush();
 }
 
 const savedConfig = {

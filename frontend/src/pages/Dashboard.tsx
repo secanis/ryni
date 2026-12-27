@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 import { useParams } from '@solidjs/router';
-import { Pencil, Share2 } from 'lucide-solid';
+import { Pencil, Share2 } from '@lucide/solid';
 import { statsStore } from '~/stores/stats';
 import { instanceStatsStore } from '~/stores/instanceStats';
 import { sitesStore } from '~/stores/sites';
@@ -43,23 +43,28 @@ export default function Dashboard() {
     to: new Date().toISOString(),
   });
 
-  createEffect(() => {
-    const id = siteId();
-    const kind = site()?.kind;
-    if (!id) return;
-    if (kind === 'instance') void instanceStatsStore.load(id, range());
-    else if (kind) void statsStore.load(id, range());
-  });
+  createEffect(
+    () => ({ id: siteId(), kind: site()?.kind, range: range() }),
+    ({ id, kind, range }) => {
+      if (!id) return;
+      if (kind === 'instance') void instanceStatsStore.load(id, range);
+      else if (kind) void statsStore.load(id, range);
+    },
+  );
 
-  createEffect(() => {
-    const id = siteId();
-    if (id) void sitesStore.get(id).then(setSite);
-  });
+  createEffect(
+    () => siteId(),
+    (id) => {
+      if (id) void sitesStore.get(id).then(setSite);
+    },
+  );
 
-  createEffect(() => {
-    const id = siteId();
-    if (id) void sitesStore.getMembers(id).then(setMembers).catch(() => setMembers(null));
-  });
+  createEffect(
+    () => siteId(),
+    (id) => {
+      if (id) void sitesStore.getMembers(id).then(setMembers).catch(() => setMembers(null));
+    },
+  );
 
   function onRange(next: DateRangeValue) {
     setRange(next);

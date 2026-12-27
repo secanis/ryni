@@ -1,5 +1,5 @@
-import { createSignal, onMount, Show } from 'solid-js';
-import { Server, TriangleAlert } from 'lucide-solid';
+import { createSignal, onSettled, Show } from 'solid-js';
+import { Server, TriangleAlert } from '@lucide/solid';
 import CopyButton from '~/components/ui/CopyButton';
 import { getMcpConfig, isSameOrigin, mcpHealthUrl } from '~/services/mcp';
 
@@ -42,7 +42,7 @@ export default function McpPanel() {
     }
   }
 
-  onMount(() => {
+  onSettled(() => {
     void checkHealth();
   });
 

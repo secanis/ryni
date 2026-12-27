@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 
 const mocks = vi.hoisted(() => ({
   update: vi.fn(),
@@ -101,11 +102,11 @@ describe('site dialogs', () => {
     if (!input) throw new Error('no #site-labels input');
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
     setter?.call(input, 'prod, prod ,, Acme');
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('input', { bubbles: true })); flush();
 
     const save = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('Save'));
     if (!save) throw new Error('no Save button');
-    save.click();
+    save.click(); flush();
     await Promise.resolve();
 
     expect(mocks.update).toHaveBeenCalledWith(

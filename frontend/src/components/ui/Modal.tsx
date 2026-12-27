@@ -1,4 +1,4 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 // Minimal modal shell: fixed overlay + card + title/close header.
 // Clicking the overlay calls onClose; clicking the card does not (the card

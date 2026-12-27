@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 
 const mock = vi.hoisted(() => ({
   createUser: vi.fn(),
@@ -31,7 +32,7 @@ function setInput(host: HTMLElement, label: string, value: string) {
   if (!input) throw new Error(`no input with aria-label "${label}"`);
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
   setter?.call(input, value);
-  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('input', { bubbles: true })); flush();
 }
 
 function clickText(host: HTMLElement, text: string) {
@@ -39,7 +40,7 @@ function clickText(host: HTMLElement, text: string) {
     b.textContent?.includes(text),
   );
   if (!btn) throw new Error(`no button containing "${text}"`);
-  btn.click();
+  btn.click(); flush();
 }
 
 describe('UserDialog (add)', () => {

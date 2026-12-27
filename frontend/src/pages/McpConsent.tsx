@@ -1,6 +1,6 @@
 import { createEffect, createSignal, For, Show } from 'solid-js';
-import { Navigate } from '@solidjs/router';
-import { Server, TriangleAlert } from 'lucide-solid';
+import { Server, TriangleAlert } from '@lucide/solid';
+import Redirect from '~/components/Redirect';
 import { auth } from '~/stores/auth';
 import { pb } from '~/services/pocketbase';
 
@@ -28,16 +28,24 @@ export default function McpConsent() {
   const next = () => `${window.location.pathname}${window.location.search}`;
   const loginUrl = () => `/login?next=${encodeURIComponent(next())}`;
 
-  createEffect(() => {
-    if (!auth.ready() || started()) return;
-    setStarted(true);
-    if (!auth.isAuthenticated()) return;
-    if (auth.isSuperuser()) {
-      setError('Superuser accounts cannot authorize MCP clients. Sign in as a regular user.');
-      return;
-    }
-    void start();
-  });
+  createEffect(
+    () => ({
+      ready: auth.ready(),
+      started: started(),
+      authenticated: auth.isAuthenticated(),
+      superuser: auth.isSuperuser(),
+    }),
+    ({ ready, started, authenticated, superuser }) => {
+      if (!ready || started) return;
+      setStarted(true);
+      if (!authenticated) return;
+      if (superuser) {
+        setError('Superuser accounts cannot authorize MCP clients. Sign in as a regular user.');
+        return;
+      }
+      void start();
+    },
+  );
 
   async function start() {
     const params = Object.fromEntries(new URLSearchParams(window.location.search).entries());
@@ -94,7 +102,7 @@ export default function McpConsent() {
   return (
     <div class="min-h-screen flex items-center justify-center bg-bg p-4">
       <Show when={auth.ready()} fallback={<p class="text-muted">Loading…</p>}>
-        <Show when={auth.isAuthenticated()} fallback={<Navigate href={loginUrl()} />}>
+        <Show when={auth.isAuthenticated()} fallback={<Redirect href={loginUrl()} />}>
           <div class="w-full max-w-lg rounded-radius-card border border-border bg-surface p-6 shadow space-y-4">
             <div class="flex items-center gap-2">
               <Server size={20} class="text-accent" />
