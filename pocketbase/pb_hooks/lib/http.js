@@ -18,6 +18,24 @@ function replyError(e, status, message) {
     reply(e, status, { ok: false, error: { code: status, message: message } });
 }
 
+// Raw request body as a string (max 64 KiB); "" when unreadable.
+function readBody(e) {
+    try {
+        return readerToString(e.request.body, 64 * 1024);
+    } catch (_e) {
+        return "";
+    }
+}
+
+// Lenient JSON body: unreadable / invalid / null bodies become {}.
+function readJsonBody(e) {
+    try {
+        return JSON.parse(readBody(e) || "{}") || {};
+    } catch (_e) {
+        return {};
+    }
+}
+
 // Safe record.get — null for missing fields or odd rows.
 function getR(r, k) {
     try {
@@ -39,4 +57,17 @@ function toMs(v) {
     return isNaN(p) ? 0 : p;
 }
 
-module.exports = { reply: reply, replyError: replyError, getR: getR, toMs: toMs };
+// PB auth/date stamp format used for `last_used` ("YYYY-MM-DD HH:MM:SSZ").
+function nowStamp() {
+    return new Date().toISOString().replace("T", " ").replace(/\..*$/, "Z");
+}
+
+module.exports = {
+    reply: reply,
+    replyError: replyError,
+    readBody: readBody,
+    readJsonBody: readJsonBody,
+    getR: getR,
+    toMs: toMs,
+    nowStamp: nowStamp,
+};
