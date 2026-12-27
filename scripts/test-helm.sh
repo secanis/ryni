@@ -144,6 +144,12 @@ if [[ "$MODE" == "lint" ]]; then
     || fail "rendered nginx config missing /t/ tracking proxy"
   grep -q 'location /i/ {' "$RENDER_OUT" \
     || fail "rendered nginx config missing /i/ instance ingest proxy"
+  grep -q 'name: RYNI_TELEMETRY' "$RENDER_OUT" \
+    || fail "rendered PocketBase Deployment does not set RYNI_TELEMETRY"
+  grep -A1 'name: RYNI_TELEMETRY' "$RENDER_OUT" | grep -q '"1"' \
+    || fail "RYNI_TELEMETRY does not default to enabled"
+  grep -A1 'name: RYNI_DEPLOYMENT' "$RENDER_OUT" | grep -q '"helm"' \
+    || fail "RYNI_DEPLOYMENT does not default to helm"
   grep -q 'name: RYNI_MCP_ENABLED' "$RENDER_OUT" \
     || fail "rendered frontend Deployment does not set RYNI_MCP_ENABLED"
   grep -A1 'name: RYNI_MCP_ENABLED' "$RENDER_OUT" | grep -q '"false"' \
@@ -266,6 +272,7 @@ helm install ryni "$HELM_CHART" \
   --set "frontend.image.pullPolicy=Never" \
   --set "pocketbase.image.tag=$TAG" \
   --set "frontend.image.tag=$TAG" \
+  --set "pocketbase.telemetry.enabled=false" \
   || fail "helm install failed"
 ok "chart installed in $NS"
 
@@ -399,6 +406,7 @@ helm upgrade ryni "$HELM_CHART" \
   --set "frontend.image.pullPolicy=Never" \
   --set "pocketbase.image.tag=$TAG" \
   --set "frontend.image.tag=$TAG" \
+  --set "pocketbase.telemetry.enabled=false" \
   || fail "helm upgrade failed (chart must install+upgrade cleanly)"
 ok "helm upgrade completed"
 

@@ -39,6 +39,7 @@ export default defineConfig({
 						{ label: 'Tracking a website', slug: 'docs/tracking' },
 						{ label: 'Instance telemetry', slug: 'docs/instance-telemetry' },
 						{ label: 'Configuration', slug: 'docs/configuration' },
+						{ label: 'Telemetry', slug: 'docs/telemetry' },
 						{ label: 'Privacy & GDPR', slug: 'docs/privacy' },
 						{ label: 'Helm', slug: 'docs/helm' },
 						{ label: 'MCP', slug: 'docs/mcp' },

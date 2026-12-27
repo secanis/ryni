@@ -72,6 +72,15 @@ Pings are bucketed per instance-hour (retries are idempotent). The dashboard
 shows running instances, version and deployment mix, and any extra fields the
 site declares. See <https://ryni.secanis.ch/docs/instance-telemetry/>.
 
+## Telemetry
+
+RÝNI itself sends one anonymous daily ping to RÝNI (`stats.secanis.ch`) with
+its instance id, version, build and deployment kind. No names, URLs, site data
+or analytics data are sent, and no IP address is stored. Disable it in
+**Settings → Anonymous usage statistics**, with `RYNI_TELEMETRY=0`, or with
+Helm `pocketbase.telemetry.enabled=false`. Full details:
+<https://ryni.secanis.ch/docs/telemetry/>.
+
 ## Features
 
 - Per-site dashboard: views, unique visitors, average duration, bounce rate,

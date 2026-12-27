@@ -538,6 +538,22 @@
           "minimum": 1,
           "default": 90
         },
+        "telemetry": {
+          "type": "object",
+          "description": "Anonymous instance telemetry (RÝNI). Sends one daily identity/build ping with the instance id, version, commit and deployment kind; no names, URLs, site or analytics data.",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Send the daily telemetry ping. false sets RYNI_TELEMETRY=0.",
+              "default": true
+            }
+          }
+        },
+        "deployment": {
+          "type": "string",
+          "description": "Deployment kind reported in the telemetry ping.",
+          "default": "helm"
+        },
         "secret": {
           "type": "object",
           "description": "PB_SECRET source. EITHER supply an existing Secret (name + key), OR leave both empty and the chart will auto-generate a Secret on install. PB_SECRET is the AES key for the encrypted `data.db`; the chart re-uses it via `lookup` on upgrade, so it must never rotate.",

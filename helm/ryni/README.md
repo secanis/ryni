@@ -100,6 +100,8 @@ See `values.yaml` for the full, commented list. The commonly-overridden ones:
 | `pocketbase.persistence.size` | `5Gi` | PVC size |
 | `pocketbase.superuser.existingSecret` | `""` | Bring your own superuser Secret |
 | `pocketbase.secret.existingSecret` | `""` | Bring your own `PB_SECRET` Secret |
+| `pocketbase.telemetry.enabled` | `true` | Send anonymous instance telemetry to RÝNI. `false` sets `RYNI_TELEMETRY=0`. |
+| `pocketbase.deployment` | `helm` | Deployment kind reported in the telemetry ping. |
 | `frontend.replicaCount` | `2` | Frontend replicas |
 
 ## Values schema

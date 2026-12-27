@@ -22,6 +22,8 @@ docker run -p 8090:8090 \
 - `PB_AUTOMIGRATE` defaults to `true`.
 - `PB_SUPERUSER_IPS` is a space-separated IP/CIDR allowlist for the
   superuser UI; `0.0.0.0/0` disables it.
+- `RYNI_TELEMETRY=0` disables the anonymous daily instance ping (also
+  toggleable in Settings). See <https://ryni.secanis.ch/docs/telemetry/>.
 
 This image is normally deployed together with `secanis/ryni-frontend`
 (see the `ryni` Helm chart).

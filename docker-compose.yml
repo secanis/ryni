@@ -18,6 +18,11 @@ services:
             - PB_AUTOMIGRATE=${PB_AUTOMIGRATE:-true}
             - PB_SUPERUSER_IPS=${PB_SUPERUSER_IPS:-127.0.0.1 ::1 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16}
             - RYNI_ACTIVITY_RETENTION_DAYS=${RYNI_ACTIVITY_RETENTION_DAYS:-90}
+            # Anonymous instance telemetry (RÝNI). Absence means enabled;
+            # set RYNI_TELEMETRY=0 to disable. RYNI_DEPLOYMENT labels the
+            # deployment kind in the ping.
+            - RYNI_TELEMETRY=${RYNI_TELEMETRY:-}
+            - RYNI_DEPLOYMENT=${RYNI_DEPLOYMENT:-docker}
         restart: unless-stopped
         healthcheck:
             test: ['CMD', 'wget', '-q', '--spider', 'http://localhost:8090/api/health']
